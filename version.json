@@ -1,7 +1,7 @@
 {
-  "versionCode": 22,
-  "versionName": "3.9",
+  "versionCode": 23,
+  "versionName": "4.0",
   "apk_b64_url": "https://raw.githubusercontent.com/bug-png/YogaNote/main/YogaNotes.apk.b64",
-  "sha256": "ba62322ae47b3703b86036ce469d9ee0c3c60ac240443ff50829671307d302fe",
-  "notes": "多選黃色bar加取消掣，全部唔選自動退出多選。筆記保留。"
+  "sha256": "9e35eb3dc287f61ad5ebb9571b0289b88ee396826eb42a647dbc4139622f46f3",
+  "notes": "修 idle ANR：主線程唔再等存檔/載入，主頁掃描、密頁渲染、縮圖、匯出、Notion 同更新全部背景做；onDraw 唔再解碼圖片。筆記保留。"
 }
