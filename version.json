@@ -1,7 +1,7 @@
 {
-  "versionCode": 19,
-  "versionName": "3.6",
+  "versionCode": 20,
+  "versionName": "3.7",
   "apk_b64_url": "https://raw.githubusercontent.com/bug-png/YogaNote/main/YogaNotes.apk.b64",
-  "sha256": "092bbe67c2bf29fa2d7895502fbee032b404ae38107f6147835a826c1510ff76",
-  "notes": "雙指縮放跟中點唔再錯位；螢光筆起筆圓頭唔凹；新筆記預設 A4（可揀 A5/Letter/自訂，舊筆記唔變形，匯出 PDF 跟尺寸）；筆跡形狀 Saber 式調校（粗幼變化、轉角圓滑、起收筆），手感設定預設 Saber 式即時跟筆加筆尖預測。筆記保留。"
+  "sha256": "a964298bb5b68086a7bf9c734494e7fb254c9d3cb401ebebdfd900d4347d3e76",
+  "notes": "底紙線固定喺頁面座標，放大縮小唔移位；主頁縮圖跟頁面比例（A4直向）唔拉伸唔裁；logo還原舊版。筆記保留。"
 }
