@@ -183,7 +183,7 @@ Bug 報告、裝置報告（「我部 Galaxy Note 10.1 行得好好！」）同 
 
 - 筆跡輪廓算法參考 [perfect-freehand](https://github.com/steveruizok/perfect-freehand)（MIT，© Steve Ruiz）
 - 介面跟現代開源筆記 app 嘅熟悉慣例；冇用其他 app 任何 code 或圖檔
-- 同小喜一齊整，喺真第一代 Lenovo Yoga Book 上面測試
+- 同 Muse（小喜）一齊整，喺真第一代 Lenovo Yoga Book 上面測試
 
 ## 授權
 
