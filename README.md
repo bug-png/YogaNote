@@ -1,27 +1,218 @@
-# YogaNote — YogaNotes 更新源
+<div align="center">
 
-呢個 repo 係 YogaNotes app 嘅固定更新源，app 已預設指向：
+<img src="app/res/drawable/ic_logo_old.png" width="120" alt="YogaNotes logo">
 
-`https://raw.githubusercontent.com/bug-png/YogaNote/main/version.json`
+# YogaNotes
 
-## 檔案
+**Handwriting notes that still run beautifully on old Android tablets.**
 
-- `version.json` — 最新版本資料：`versionCode`、`versionName`、`apk_b64_url`、`sha256`、`notes`
-- `YogaNotes.apk.b64` — 最新 APK 以 base64 文字儲存（每行 76 字元）。
-  App 下載後會解碼返做 APK、核對 SHA-256，啱先彈安裝。
+Built for the first-generation Lenovo Yoga Book — and for every stylus tablet modern note apps left behind.
 
-點解唔直接放 .apk：推送工具只支援文字檔，所以用 base64 文字代替，
-效果一樣，用戶唔使做任何嘢。
+[![Latest release](https://img.shields.io/github/v/release/bug-png/YogaNote?label=latest&color=brightgreen)](https://github.com/bug-png/YogaNote/releases/latest)
+[![Downloads](https://img.shields.io/github/downloads/bug-png/YogaNote/total?color=blue)](https://github.com/bug-png/YogaNote/releases)
+[![License: MIT](https://img.shields.io/badge/license-MIT-yellow.svg)](LICENSE)
+[![Android 6.0+](https://img.shields.io/badge/Android-6.0%2B-3ddc84?logo=android&logoColor=white)](#download)
+[![APK size](https://img.shields.io/badge/APK-~180KB-orange)](#download)
+[![Pure Java](https://img.shields.io/badge/pure-Java%20%C2%B7%20zero%20dependencies-b07219)](#build-from-source)
 
-## 出新版步驟
+[Download](#download) · [Features](#features) · [Why YogaNotes?](#why-yoganotes) · [Screenshots](#screenshots) · [FAQ](#faq) · [繁體中文](#繁體中文)
 
-1. Build 新 APK（versionCode 要大過上一版，簽名要用返同一個 keystore，
-   唔係覆蓋安裝會失敗、筆記有風險）。
-2. `base64 -w 76 YogaNotes-vX.Y.apk > YogaNotes.apk.b64`
-3. 更新 `version.json` 嘅 versionCode / versionName / sha256
-   （`sha256sum YogaNotes-vX.Y.apk`）/ notes。
-4. Push 兩個檔案上 main。用戶開 app（非省電模式）會自動檢查，
-   或者喺設定撳「檢查更新」。
+<img src="docs/screenshots/06-editor-a4.png" width="820" alt="YogaNotes editor with A4 paper">
 
-`version.json` 亦支援直接 APK 連結：填 `apk_url`（或 `apkUrl`）代替
-`apk_b64_url`，app 會直接下載；`sha256` 有填就會驗證。
+</div>
+
+---
+
+## Why YogaNotes?
+
+Modern handwriting apps assume modern hardware. On a 2016 Yoga Book — Atom CPU, 4 GB RAM, Android 7.1.1, an EMR pen in the keyboard deck — they lag, heat up, drain the battery, or simply refuse to install.
+
+YogaNotes was written from scratch for exactly that machine:
+
+- **~180 KB APK, pure Java, zero dependencies.** No Flutter engine, no web view, no bloat.
+- **Dense pages stay smooth.** Incremental rendering, background saving, vector ink drawn at device resolution.
+- **Real pen feel.** Pressure-sensitive strokes with a perfect-freehand-style outline algorithm, tuned against Saber on real hardware.
+- **Your notes, your cloud.** Optional Notion sync to *your own* database — or fully offline, forever.
+
+If your tablet still has a great pen but abandoned software, this is for you.
+
+## Download
+
+**[⬇ Download the latest APK](https://github.com/bug-png/YogaNote/releases/latest)** — every version from v1.0 is kept in [Releases](https://github.com/bug-png/YogaNote/releases).
+
+1. Download `YogaNotes-vX.Y.apk` from Releases.
+2. Install it (allow "install from unknown sources" if Android asks).
+3. Upgrading over an existing install keeps all your notes. The app also checks for updates in **Settings → Check for updates** and cleans up the downloaded update file afterwards.
+
+Requires **Android 6.0+**. A stylus is recommended; finger input works too.
+
+## Features
+
+| | |
+|---|---|
+| ✒️ **Four pens** | Fountain pen, ballpoint, pencil, highlighter — each remembers its own width (in real mm) and colour |
+| 🎚️ **Pressure** | EMR pressure curve per pen, adjustable response, built-in pen-pressure test in Settings |
+| 🧽 **Eraser** | Whole-stroke and partial; optional "return to pen after erasing" |
+| 🪢 **Lasso & tools** | Move / recolour / copy / scale / delete, shapes, images, text boxes |
+| 📄 **Real paper sizes** | A4 by default (A4 landscape, A5, Letter, custom mm); nine templates — ruled, grid, dotted, college, staff, tab, Cornell… |
+| 🔍 **Zoom that remembers** | Pinch zoom anchored to your fingers; each notebook page reopens at the size and position you left it |
+| 📥 **Exam papers** | Import PDF/PNG, write on top, smart dark mode keeps diagrams readable |
+| 📤 **Export** | PDF/PNG at true page size (A4 = 595×842 pt) |
+| 🗂️ **Organise** | Folders, search, subject tags, multi-select |
+| 🔗 **Notion sync** | Upload finished notes as PDF straight into your Notion database, auto-matched by subject, tagged `ENote` |
+| 🌙 **Dark mode** | Black paper, inverted ink, dark home previews — easy on the eyes at night |
+| 💾 **Safe notes** | Auto-save, backup export/restore (`.yoganotes`), automatic backup before upgrades |
+| 🔋 **Weak-hardware first** | Background IO, power-saving mode, no polling, no wakelocks |
+
+## Screenshots
+
+| Home (dark) | Home (light) | Editor (A4) |
+|---|---|---|
+| ![Home dark](docs/screenshots/05-home-dark-preview.png) | ![Home light](docs/screenshots/06-home-light-preview.png) | ![Editor A4](docs/screenshots/06-editor-a4.png) |
+
+| Stroke shape | Settings |
+|---|---|
+| ![Stroke shape](docs/screenshots/12-shape-compare.png) | ![Settings](docs/screenshots/03-settings-eraser-return.png) |
+
+## YogaNotes vs Saber
+
+[Saber](https://github.com/saber-notes/saber) is a wonderful open-source notes app — YogaNotes' interface is openly inspired by it. The difference is the target hardware:
+
+| | YogaNotes | Saber |
+|---|---|---|
+| APK size | ~180 KB | 100 MB+ |
+| Tech | Pure Java, zero dependencies | Flutter |
+| Minimum Android | 6.0 | 8.0 (current versions) |
+| Yoga Book 1st gen | Built and tuned for it | Installs only via old versions; lags on dense pages |
+| Notion sync | ✅ Built in | ❌ |
+| Platforms | Android | Android, iOS, Windows, Linux, web |
+| Sync | Notion / offline | Nextcloud / WebDAV |
+
+Choose Saber for cross-platform sync on modern devices. Choose YogaNotes when the device is old, the pen is good, and every megabyte and millisecond counts.
+
+## Notion sync
+
+Write a note, tap upload — YogaNotes exports a PDF and files it into your Notion database under the right subject with an `ENote` tag. It uses **your own** Notion internal integration, shared only with the one database you choose; the app can never see the rest of your workspace. Multi-select on the home screen uploads a whole batch at once.
+
+## Roadmap
+
+- [ ] Handwriting recognition / search inside notes
+- [ ] More paper templates and custom templates
+- [ ] Page-level Notion re-sync
+- [ ] F-Droid listing
+- [ ] Translations
+
+Ideas and bug reports are welcome in [Issues](https://github.com/bug-png/YogaNote/issues).
+
+## FAQ
+
+**Will updating delete my notes?**
+No. Notes live in the app's private storage and survive overwrite upgrades; the app also makes an automatic backup before upgrading. Uninstalling without a backup does delete them — export a `.yoganotes` backup first.
+
+**Does it work without Notion / offline?**
+Yes, completely. Notion sync is optional and uses your own token.
+
+**Why is the APK so small?**
+Pure Java, no bundled engines or libraries, hand-drawn vector icons. Small is a feature on old hardware.
+
+**My pen has no pressure. Will it still work?**
+Yes — strokes fall back to velocity-based width. Settings includes a pen-pressure test so you can see what your pen reports.
+
+**Is this a Saber fork?**
+No. No Saber code or assets are used. The stroke outline algorithm is a Java reimplementation inspired by [perfect-freehand](https://github.com/steveruizok/perfect-freehand) (MIT); the UI layout is inspired by Saber.
+
+## Build from source
+
+Requirements: JDK 17 and Android SDK build-tools 34 + platform android-34.
+
+```bash
+export ANDROID_TOOLS=/path/to/tools   # containing jdk-17.../ and sdk/
+./build.sh
+```
+
+This produces the APK, signed with a locally generated keystore (`app/debug.keystore`, created on first build — never commit it).
+
+## Contributing
+
+Bug reports, device reports ("works great on my Galaxy Note 10.1!") and pull requests are all welcome — see [CONTRIBUTING.md](CONTRIBUTING.md). Changelog: [CHANGELOG.md](CHANGELOG.md).
+
+## Credits
+
+- Stroke outline algorithm inspired by [perfect-freehand](https://github.com/steveruizok/perfect-freehand) (MIT, © Steve Ruiz)
+- Interface inspired by [Saber](https://github.com/saber-notes/saber)
+- Built with 小喜, tested on a real first-generation Lenovo Yoga Book
+
+## Licence
+
+[MIT](LICENSE) — do what you like, keep the copyright notice.
+
+---
+
+## 繁體中文
+
+<div align="center">
+
+**舊 Android 平板都行得順嘅手寫筆記 app。**
+
+為第一代 Lenovo Yoga Book 而整——俾所有俾現代筆記 app 遺棄、但支筆仲好好用嘅平板。
+
+[⬇ 下載最新 APK](https://github.com/bug-png/YogaNote/releases/latest) · [全部版本](https://github.com/bug-png/YogaNote/releases)
+
+</div>
+
+### 點解要 YogaNotes？
+
+現代筆記 app 假設你用緊現代硬件。喺 2016 年嘅 Yoga Book（Atom CPU、4GB RAM、Android 7.1.1、鍵盤位 EMR 筆）上面，佢哋唔係 lag、發熱、耗電，就係根本裝唔到。
+
+YogaNotes 由零寫起，專為呢部機而做：
+
+- **APK 約 180KB，純 Java，零依賴。** 冇 Flutter 引擎，冇 web view，冇臃腫。
+- **寫滿成頁都順。** 增量渲染、背景儲存、筆跡用裝置解像度向量直畫，放大唔矇。
+- **真筆感。** 壓感筆跡用 perfect-freehand 式輪廓算法，喺真機上面同 Saber 對住調校。
+- **你嘅筆記，你嘅雲。** 可選 Notion 同步去你自己嘅 database；唔用就完全離線。
+
+### 功能
+
+| | |
+|---|---|
+| ✒️ **四支筆** | 鋼筆、原子筆、鉛筆、螢光筆，各自記住粗幼（真 mm）同顏色 |
+| 🎚️ **壓感** | 每支筆獨立壓感曲線，設定有筆壓測試 |
+| 🧽 **橡皮** | 整筆／局部，可揀「擦完自動返筆」 |
+| 🪢 **套索** | 搬／改色／複製／縮放／刪除，加圖形、圖片、文字框 |
+| 📄 **真紙張尺寸** | 預設 A4（另有 A4 橫向、A5、Letter、自訂 mm）；九種底紙 |
+| 🔍 **記住放大** | 雙指縮放跟中點；每本每頁再入返去返之前大細同位置 |
+| 📥 **試卷** | 匯入 PDF/PNG 喺上面寫，智能深色保留圖表顏色 |
+| 📤 **匯出** | PDF/PNG 跟真頁面尺寸 |
+| 🔗 **Notion 同步** | 寫完直接上傳 PDF 去你 Notion database 對應科目，自動加 `ENote` tag；只存取你分享嗰個 database |
+| 🌙 **深色模式** | 黑紙白墨，主頁預覽都跟深色 |
+| 💾 **筆記安全** | 自動儲存、備份匯出／還原、升級前自動備份 |
+| 🔋 **弱硬件優先** | 背景 IO、省電模式、冇輪詢冇 wakelock |
+
+### 安裝
+
+去 [Releases](https://github.com/bug-png/YogaNote/releases/latest) 下載 APK 安裝（系統問就允許不明來源）。覆蓋升級保留筆記；app 內 **設定 → 檢查更新** 都得，更新完會自動刪更新檔。需要 Android 6.0 以上，建議用手寫筆，手指都得。
+
+### 同 Saber 比較
+
+[Saber](https://github.com/saber-notes/saber) 係好好嘅開源筆記 app，YogaNotes 介面受佢啟發。分別在於目標硬件：YogaNotes 約 180KB、純 Java、Android 6.0 起、專為 Yoga Book 調校、有 Notion 同步；Saber 跨平台、有 Nextcloud 同步，但體積大、舊機 lag、新版要 Android 8。現代裝置跨平台揀 Saber；舊機好筆揀 YogaNotes。
+
+### 常見問題
+
+**更新會唔會唔見筆記？** 唔會，覆蓋升級保留，升級前仲有自動備份。解除安裝就冇，記得先匯出備份。
+
+**唔用 Notion 得唔得？** 得，完全離線用到，Notion 只係可選。
+
+**係唔係 Saber fork？** 唔係，冇用 Saber 任何 code 或圖檔。筆跡算法參考 perfect-freehand（MIT），介面受 Saber 啟發。
+
+### 編譯
+
+需要 JDK 17 同 Android SDK build-tools 34：
+
+```bash
+export ANDROID_TOOLS=/path/to/tools
+./build.sh
+```
+
+### 授權
+
+[MIT](LICENSE)。

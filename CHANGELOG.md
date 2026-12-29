@@ -1,5 +1,11 @@
 # Changelog
 
+## 4.6
+- Crisp ink: vector rendering at device resolution (no blurry upscale when zoomed); vector logo/icons; higher-resolution exam import
+
+## 4.5
+- Each notebook page remembers zoom and position; reopening returns to the same view
+
 ## 4.4
 - Eraser: optional "return to pen after erasing" (Settings, on by default)
 
