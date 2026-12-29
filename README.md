@@ -150,10 +150,26 @@ Official reference: [Notion — Create an integration](https://developers.notion
 
 ## Roadmap
 
+### Done
+
 - [x] Search inside notes (per-page keywords + typed text; handwriting OCR not included)
 - [x] More paper templates and custom templates
 - [x] Page-level Notion re-sync
-- [x] Translations
+- [x] Translations (English, 繁體中文（香港）, 繁體中文（台灣）, 简体中文)
+
+### Future vision
+
+Realistic next steps for a tiny, offline-first app — direction, not promised dates:
+
+- [ ] Full UI translation (deep dialogs too, not just main screens)
+- [ ] Notebook covers and colour labels on the home screen
+- [ ] Page thumbnails with drag-to-reorder and duplicate page
+- [ ] Two-page spread view for landscape tablets
+- [ ] Audio notes attached to a page (record while writing, tap to replay)
+- [ ] Handwriting-to-text via an optional external OCR service you choose (never bundled, never forced)
+- [ ] Sync backup folder you pick (local folder / SD card / your own cloud folder)
+- [ ] Stylus button shortcuts and palm-rejection tuning per device
+- [ ] Exam mode: timer, page lock, and one-tap PDF hand-in to Notion
 
 Ideas and bug reports are welcome in [Issues](https://github.com/bug-png/YogaNote/issues).
 
