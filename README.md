@@ -1,4 +1,4 @@
-[English](README.md) · [繁體中文](README.zh-Hant.md)
+[English](README.md) · [繁體中文（香港）](README.zh-HK.md) · [繁體中文（台灣）](README.zh-TW.md) · [简体中文](README.zh-CN.md)
 
 <div align="center">
 
@@ -19,7 +19,7 @@ YogaNotes is a tiny, offline-first handwriting app with built-in Notion sync —
 [![APK size](https://img.shields.io/badge/APK-~180KB-orange)](#download)
 [![Pure Java](https://img.shields.io/badge/pure-Java%20%C2%B7%20zero%20dependencies-b07219)](#build-from-source)
 
-[Download](#download) · [Features](#features) · [Why YogaNotes?](#why-yoganotes) · [Screenshots](#screenshots) · [FAQ](#faq) · [繁體中文](README.zh-Hant.md)
+[Download](#download) · [Features](#features) · [Why YogaNotes?](#why-yoganotes) · [Screenshots](#screenshots) · [FAQ](#faq) · [繁體中文（香港）](README.zh-HK.md) · [繁體中文（台灣）](README.zh-TW.md) · [简体中文](README.zh-CN.md)
 
 <img src="docs/screenshots/06-editor-a4.png" width="820" alt="YogaNotes editor with A4 paper">
 
