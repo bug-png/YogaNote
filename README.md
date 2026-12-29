@@ -112,6 +112,42 @@ Choose a mainstream note app for cross-platform sync on modern devices. Choose Y
 
 Write a note, tap upload — YogaNotes exports a PDF and files it into your Notion database under the right subject with an `ENote` tag. It uses **your own** Notion internal integration, shared only with the one database you choose; the app can never see the rest of your workspace. Multi-select on the home screen uploads a whole batch at once.
 
+### Step by step: get your Notion token (about 3 minutes)
+
+> ⚠️ **Security first — read this before you start**
+> - Your token is like a password. Never post it in GitHub Issues, screenshots, chat, or anywhere public. If it leaks, delete the integration in Notion immediately and create a new one.
+> - **Share the integration with only ONE database** — your notes database. Do not share it with your whole workspace, and do not use a public/OAuth connection that grants access to everything. YogaNotes only ever needs that one database.
+> - YogaNotes stores the token only in the app's private storage on your device. It is never sent anywhere except to Notion's API.
+
+**Before you start:** you need a Notion database for your notes with these properties (names must match): `Name` (title), `Select` (select — the subject), `Tags` (multi-select), and `Files & media` (files). One row per note; YogaNotes attaches the PDF to `Files & media`, sets the subject in `Select`, and adds the `ENote` tag.
+
+1. **Create the integration.** On a computer, open [notion.so/my-integrations](https://www.notion.so/my-integrations) and click **New integration**.
+   <!-- 📸 Screenshot placeholder: docs/screenshots/notion-01-new-integration.png — the "New integration" button -->
+2. **Name it** `YogaNotes`, choose your workspace, and set type to **Internal**. Click **Submit / Save**.
+   <!-- 📸 Screenshot placeholder: docs/screenshots/notion-02-name-internal.png — name + Internal type -->
+3. **Turn on the permissions.** In the integration's **Capabilities**, enable **Read content**, **Update content**, and **Insert content**. (Read-only is not enough — uploading needs Update + Insert.)
+   <!-- 📸 Screenshot placeholder: docs/screenshots/notion-03-capabilities.png — Read/Update/Insert ticked -->
+4. **Copy the secret.** Click **Show** next to **Internal Integration Secret** and copy it. It starts with `secret_` or `ntn_`. Keep it private — treat it like a password.
+   <!-- 📸 Screenshot placeholder: docs/screenshots/notion-04-copy-secret.png — secret field, value blurred -->
+5. **Share ONLY your notes database.** Open that one database in Notion → top-right **`...`** → **Connections** → **Connect to** → choose **YogaNotes** → **Confirm**.
+   <!-- 📸 Screenshot placeholder: docs/screenshots/notion-05-connect-database.png — ... → Connections → YogaNotes -->
+   ⚠️ Connect it to this database only. If you skip this step, YogaNotes will say it cannot find the database — that almost always means the database was not shared with the integration.
+6. **Paste the token into YogaNotes.** In the app: **Settings → Notion** → paste the token → tap **Test connection**. You should see your subjects listed. If the test fails, check steps 3 and 5 first — missing Update/Insert permission and an unshared database are the two usual causes.
+   <!-- 📸 Screenshot placeholder: docs/screenshots/notion-06-paste-token.png — Settings → Notion, token masked -->
+7. **Upload your first note.** Write a note, then upload from the editor — or long-press on the home screen to multi-select several notes and upload them in one batch. YogaNotes matches the subject from the note's subject tag, folder, or name (e.g. `ICT`, `Chinese`, `Geography`, `Math`, `English` in the title), creates/updates the row, attaches the PDF, and adds the `ENote` tag. If the subject is ambiguous, the app asks you once and remembers your choice.
+
+**Troubleshooting**
+
+| Symptom | Likely cause | Fix |
+|---|---|---|
+| "Cannot find the database" | Database not shared with the integration | Redo step 5 on the correct database |
+| Test fails / 401 / 403 | Wrong or incomplete token, or missing permissions | Re-copy the secret (step 4); enable Read + Update + Insert (step 3) |
+| Upload fails on a large note | Notion free-plan file limit (5 MB) | Split the notebook or export fewer pages |
+| Wrong subject filed | Subject not detectable from name/tag/folder | Set the subject tag on the note in YogaNotes, then re-upload |
+
+Official reference: [Notion — Create an integration](https://developers.notion.com/docs/create-a-notion-integration) · [Notion — Add connections to pages](https://www.notion.so/help/add-and-manage-connections-with-the-api)
+
+
 ## Roadmap
 
 - [ ] Handwriting recognition / search inside notes

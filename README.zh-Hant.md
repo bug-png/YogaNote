@@ -106,6 +106,42 @@ YogaNotes 由零寫起，專為呢部機而做：
 
 寫完撳上傳，YogaNotes 匯出 PDF 入你 Notion database 對應科目，加 `ENote` tag。用你自己嘅 Notion internal integration，只分享俾你揀嗰個 database，app 永遠睇唔到你其他 workspace。主頁多選一次過上傳成批。
 
+### 保姆級教學：攞 Notion token（約 3 分鐘）
+
+> ⚠️ **安全警告——開始之前睇清楚**
+> - Token 等於密碼。唔好貼去 GitHub Issues、截圖、聊天或者任何公開地方。萬一洩漏，即刻喺 Notion 刪咗個 integration，再整過新嘅。
+> - **只分享俾一個 database**——你放筆記嗰個。唔好分享成個 workspace，唔好用俾晒全部權限嘅公開／OAuth 連接。YogaNotes 只需要嗰一個 database。
+> - YogaNotes 只會將 token 存喺裝置入面 app 私有儲存，除咗 Notion API 之外唔會傳去任何地方。
+
+**開始之前：** 你需要一個放筆記嘅 Notion database，欄位名要跟足：`Name`（標題）、`Select`（select，科目）、`Tags`（multi-select）、`Files & media`（files）。一本筆記一行；YogaNotes 會將 PDF 放入 `Files & media`、科目入 `Select`、再加 `ENote` tag。
+
+1. **建立 integration。** 用電腦開 [notion.so/my-integrations](https://www.notion.so/my-integrations)，撳 **New integration**。
+   <!-- 📸 截圖預留位：docs/screenshots/notion-01-new-integration.png ——「New integration」掣 -->
+2. **改名**做 `YogaNotes`，揀你嘅 workspace，類型揀 **Internal**，撳 **Submit / Save**。
+   <!-- 📸 截圖預留位：docs/screenshots/notion-02-name-internal.png —— 名稱加 Internal 類型 -->
+3. **開權限。** 喺 integration 嘅 **Capabilities** 入面，開 **Read content**、**Update content**、**Insert content** 三樣。（淨係 Read 唔夠——上傳要 Update 加 Insert。）
+   <!-- 📸 截圖預留位：docs/screenshots/notion-03-capabilities.png —— Read/Update/Insert 三格剔晒 -->
+4. **複製 secret。** 撳 **Internal Integration Secret** 隔籬嘅 **Show**，複製佢。開頭係 `secret_` 或者 `ntn_`。當密碼咁保管，唔好俾人睇。
+   <!-- 📸 截圖預留位：docs/screenshots/notion-04-copy-secret.png —— secret 欄位，數值要打格仔 -->
+5. **只分享你筆記嗰個 database。** 喺 Notion 開嗰個 database → 右上角 **`...`** → **Connections** → **Connect to** → 揀 **YogaNotes** → **Confirm**。
+   <!-- 📸 截圖預留位：docs/screenshots/notion-05-connect-database.png —— ... → Connections → YogaNotes -->
+   ⚠️ 只連呢一個 database。跳過呢步，YogaNotes 會話搵唔到 database——九成九都係未分享俾 integration。
+6. **將 token 貼入 YogaNotes。** 喺 app 入面：**設定 → Notion** → 貼上 token → 撳 **測試連接**。見到你啲科目列出嚟就成功。測試失敗，先查第 3 步同第 5 步——欠 Update/Insert 權限同未分享 database 係最常見兩個原因。
+   <!-- 📸 截圖預留位：docs/screenshots/notion-06-paste-token.png —— 設定 → Notion，token 打格仔 -->
+7. **上傳第一本筆記。** 寫完筆記喺編輯器上傳，或者喺主頁長撳多選幾本一次過上傳。YogaNotes 會由筆記嘅科目 tag、資料夾或者名（例如標題有 `ICT`、`Chinese`、`Geography`、`Math`、`English`）自動對科目，建立／更新嗰行、附上 PDF、加 `ENote` tag。科目唔肯定嗰陣，app 會問你一次，之後記住你嘅選擇。
+
+**出問題點算**
+
+| 症狀 | 多數原因 | 點修 |
+|---|---|---|
+| 「搵唔到 database」 | 未將 database 分享俾 integration | 喺啱嗰個 database 重做第 5 步 |
+| 測試失敗／401／403 | Token 貼錯／唔完整，或者欠權限 | 重新複製 secret（第 4 步）；開齊 Read + Update + Insert（第 3 步） |
+| 大筆記上傳失敗 | Notion 免費版檔案上限（5MB） | 拆開筆記，或者一次匯出少啲頁 |
+| 入錯科目 | 由名／tag／資料夾分唔到科目 | 喺 YogaNotes 俾筆記設定科目 tag，再重新上傳 |
+
+官方參考：[Notion — Create an integration](https://developers.notion.com/docs/create-a-notion-integration) · [Notion — Add connections to pages](https://www.notion.so/help/add-and-manage-connections-with-the-api)
+
+
 ## 路線圖
 
 - [ ] 手寫辨識／筆記內搜尋
