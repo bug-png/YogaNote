@@ -1,7 +1,7 @@
 {
-  "versionCode": 28,
-  "versionName": "4.5",
+  "versionCode": 29,
+  "versionName": "4.6",
   "apk_b64_url": "https://raw.githubusercontent.com/bug-png/YogaNote/main/YogaNotes.apk.b64",
-  "sha256": "c503a95b2f25b3c6bc9d5a1da21ee0535adf714cd71d1be3922db8561d439749",
-  "notes": "記住每本筆記每一頁嘅放大縮細同位置：退出再入返同一本，會去返之前嗰個大細同位置，唔使每次入去再較。筆記保留。"
+  "sha256": "c3f8c2ca277169cfd39184a87123fad174f6908b61db15467c80b9ccb163fcec",
+  "notes": "清晰度修正：筆跡改向量直畫唔再放大 bitmap 變矇；logo 向量重畫、圖示加粗、launcher 圖示真彩重製；試卷匯入更高解像。筆記保留。"
 }
