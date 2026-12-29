@@ -31,7 +31,7 @@ YogaNotes was written from scratch for exactly that machine:
 
 - **~180 KB APK, pure Java, zero dependencies.** No Flutter engine, no web view, no bloat.
 - **Dense pages stay smooth.** Incremental rendering, background saving, vector ink drawn at device resolution.
-- **Real pen feel.** Pressure-sensitive strokes with a perfect-freehand-style outline algorithm, tuned against Saber on real hardware.
+- **Real pen feel.** Pressure-sensitive strokes with a perfect-freehand-style outline algorithm, tuned on real hardware.
 - **Your notes, your cloud.** Optional Notion sync to *your own* database — or fully offline, forever.
 
 If your tablet still has a great pen but abandoned software, this is for you.
@@ -74,21 +74,21 @@ Requires **Android 6.0+**. A stylus is recommended; finger input works too.
 |---|---|
 | ![Stroke shape](docs/screenshots/12-shape-compare.png) | ![Settings](docs/screenshots/03-settings-eraser-return.png) |
 
-## YogaNotes vs Saber
+## YogaNotes vs most note apps
 
-[Saber](https://github.com/saber-notes/saber) is a wonderful open-source notes app — YogaNotes' interface is openly inspired by it. The difference is the target hardware:
+Most modern note apps are excellent — on modern hardware. The difference is the target device:
 
-| | YogaNotes | Saber |
+| | YogaNotes | Most note apps |
 |---|---|---|
-| APK size | ~180 KB | 100 MB+ |
-| Tech | Pure Java, zero dependencies | Flutter |
-| Minimum Android | 6.0 | 8.0 (current versions) |
-| Yoga Book 1st gen | Built and tuned for it | Installs only via old versions; lags on dense pages |
-| Notion sync | ✅ Built in | ❌ |
-| Platforms | Android | Android, iOS, Windows, Linux, web |
-| Sync | Notion / offline | Nextcloud / WebDAV |
+| APK size | ~180 KB | Often 50–150 MB |
+| Tech | Pure Java, zero dependencies | Bundled engines / frameworks |
+| Minimum Android | 6.0 | Often 8.0+ in current versions |
+| Old stylus tablets | Built and tuned for them | Often lag on dense pages, or no longer install |
+| Notion sync | ✅ Built in | Rare |
+| Platforms | Android | Often cross-platform |
+| Sync | Notion / offline | Various cloud services |
 
-Choose Saber for cross-platform sync on modern devices. Choose YogaNotes when the device is old, the pen is good, and every megabyte and millisecond counts.
+Choose a mainstream note app for cross-platform sync on modern devices. Choose YogaNotes when the device is old, the pen is good, and every megabyte and millisecond counts.
 
 ## Notion sync
 
@@ -118,8 +118,8 @@ Pure Java, no bundled engines or libraries, hand-drawn vector icons. Small is a 
 **My pen has no pressure. Will it still work?**
 Yes — strokes fall back to velocity-based width. Settings includes a pen-pressure test so you can see what your pen reports.
 
-**Is this a Saber fork?**
-No. No Saber code or assets are used. The stroke outline algorithm is a Java reimplementation inspired by [perfect-freehand](https://github.com/steveruizok/perfect-freehand) (MIT); the UI layout is inspired by Saber.
+**Is this a fork of another note app?**
+No. It is written from scratch; no other note app's code or assets are used. The stroke outline algorithm is a Java reimplementation inspired by [perfect-freehand](https://github.com/steveruizok/perfect-freehand) (MIT), and the UI follows familiar conventions from modern note apps.
 
 ## Build from source
 
@@ -139,7 +139,7 @@ Bug reports, device reports ("works great on my Galaxy Note 10.1!") and pull req
 ## Credits
 
 - Stroke outline algorithm inspired by [perfect-freehand](https://github.com/steveruizok/perfect-freehand) (MIT, © Steve Ruiz)
-- Interface inspired by [Saber](https://github.com/saber-notes/saber)
+- Interface follows familiar conventions from modern open-source note apps; no other app's code or assets are used
 - Built with 小喜, tested on a real first-generation Lenovo Yoga Book
 
 ## Licence
@@ -168,7 +168,7 @@ YogaNotes 由零寫起，專為呢部機而做：
 
 - **APK 約 180KB，純 Java，零依賴。** 冇 Flutter 引擎，冇 web view，冇臃腫。
 - **寫滿成頁都順。** 增量渲染、背景儲存、筆跡用裝置解像度向量直畫，放大唔矇。
-- **真筆感。** 壓感筆跡用 perfect-freehand 式輪廓算法，喺真機上面同 Saber 對住調校。
+- **真筆感。** 壓感筆跡用 perfect-freehand 式輪廓算法，喺真機上面喺真機上面調校。
 - **你嘅筆記，你嘅雲。** 可選 Notion 同步去你自己嘅 database；唔用就完全離線。
 
 ### 功能
@@ -192,9 +192,9 @@ YogaNotes 由零寫起，專為呢部機而做：
 
 去 [Releases](https://github.com/bug-png/YogaNote/releases/latest) 下載 APK 安裝（系統問就允許不明來源）。覆蓋升級保留筆記；app 內 **設定 → 檢查更新** 都得，更新完會自動刪更新檔。需要 Android 6.0 以上，建議用手寫筆，手指都得。
 
-### 同 Saber 比較
+### 同大部份筆記 app 比較
 
-[Saber](https://github.com/saber-notes/saber) 係好好嘅開源筆記 app，YogaNotes 介面受佢啟發。分別在於目標硬件：YogaNotes 約 180KB、純 Java、Android 6.0 起、專為 Yoga Book 調校、有 Notion 同步；Saber 跨平台、有 Nextcloud 同步，但體積大、舊機 lag、新版要 Android 8。現代裝置跨平台揀 Saber；舊機好筆揀 YogaNotes。
+大部份現代筆記 app 喺現代硬件上面都好好用，分別在於目標裝置：YogaNotes 約 180KB、純 Java、Android 6.0 起、專為舊手寫平板調校、有 Notion 同步；大部份筆記 app 跨平台、同步選擇多，但體積往往 50–150MB，新版多數要 Android 8 以上，舊機寫滿成頁容易 lag。現代裝置跨平台揀主流 app；舊機好筆揀 YogaNotes。
 
 ### 常見問題
 
@@ -202,7 +202,7 @@ YogaNotes 由零寫起，專為呢部機而做：
 
 **唔用 Notion 得唔得？** 得，完全離線用到，Notion 只係可選。
 
-**係唔係 Saber fork？** 唔係，冇用 Saber 任何 code 或圖檔。筆跡算法參考 perfect-freehand（MIT），介面受 Saber 啟發。
+**係唔係其他筆記 app 嘅 fork？** 唔係，由零寫起，冇用其他筆記 app 任何 code 或圖檔。筆跡算法參考 perfect-freehand（MIT），介面跟現代筆記 app 嘅熟悉慣例。
 
 ### 編譯
 
