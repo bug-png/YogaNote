@@ -186,7 +186,7 @@ YogaNotes 由零寫起，專為呢部機而做：
 
 - **APK 約 180KB，純 Java，零依賴。** 冇 Flutter 引擎，冇 web view，冇臃腫。
 - **寫滿成頁都順。** 增量渲染、背景儲存、筆跡用裝置解像度向量直畫，放大唔矇。
-- **真筆感。** 壓感筆跡用 perfect-freehand 式輪廓算法，喺真機上面喺真機上面調校。
+- **真筆感。** 壓感筆跡用 perfect-freehand 式輪廓算法，喺真機上面調校。
 - **你嘅筆記，你嘅雲。** 可選 Notion 同步去你自己嘅 database；唔用就完全離線。
 
 ### 賣點
@@ -210,7 +210,8 @@ YogaNotes 由零寫起，專為呢部機而做：
 | 📄 **真紙張尺寸** | 預設 A4（另有 A4 橫向、A5、Letter、自訂 mm）；九種底紙 |
 | 🔍 **記住放大** | 雙指縮放跟中點；每本每頁再入返去返之前大細同位置 |
 | 📥 **試卷** | 匯入 PDF/PNG 喺上面寫，智能深色保留圖表顏色 |
-| 📤 **匯出** | PDF/PNG 跟真頁面尺寸 |
+| 📤 **匯出** | PDF/PNG 跟真頁面尺寸（A4 = 595×842 pt） |
+| 🗂️ **整理** | 資料夾、搜尋、科目標籤、多選 |
 | 🔗 **Notion 同步** | 寫完直接上傳 PDF 去你 Notion database 對應科目，自動加 `ENote` tag；只存取你分享嗰個 database |
 | 🌙 **深色模式** | 黑紙白墨，主頁預覽都跟深色 |
 | 💾 **筆記安全** | 自動儲存、備份匯出／還原、升級前自動備份 |
@@ -218,17 +219,51 @@ YogaNotes 由零寫起，專為呢部機而做：
 
 ### 安裝
 
-去 [Releases](https://github.com/bug-png/YogaNote/releases/latest) 下載 APK 安裝（系統問就允許不明來源）。覆蓋升級保留筆記；app 內 **設定 → 檢查更新** 都得，更新完會自動刪更新檔。需要 Android 6.0 以上，建議用手寫筆，手指都得。
+**[⬇ 下載最新 APK](https://github.com/bug-png/YogaNote/releases/latest)**——v1.0 起每一版都保留喺 [Releases](https://github.com/bug-png/YogaNote/releases)。
+
+1. 喺 Releases 下載 `YogaNotes-vX.Y.apk`。
+2. 安裝（系統問就允許不明來源）。
+3. 覆蓋升級保留全部筆記；app 內 **設定 → 檢查更新** 都得，更新完會自動刪更新檔。
+
+需要 **Android 6.0 以上**，建議用手寫筆，手指都得。
+
+### 截圖
+
+| 主頁（深色） | 主頁（淺色） | 編輯器（A4） |
+|---|---|---|
+| ![主頁深色](docs/screenshots/05-home-dark-preview.png) | ![主頁淺色](docs/screenshots/06-home-light-preview.png) | ![編輯器 A4](docs/screenshots/06-editor-a4.png) |
+
+| 筆跡形狀 | 設定 |
+|---|---|
+| ![筆跡形狀](docs/screenshots/12-shape-compare.png) | ![設定](docs/screenshots/03-settings-eraser-return.png) |
 
 ### 同大部份筆記 app 比較
 
 大部份現代筆記 app 喺現代硬件上面都好好用，分別在於目標裝置：YogaNotes 約 180KB、純 Java、Android 6.0 起、專為舊手寫平板調校、有 Notion 同步；大部份筆記 app 跨平台、同步選擇多，但體積往往 50–150MB，新版多數要 Android 8 以上，舊機寫滿成頁容易 lag。現代裝置跨平台揀主流 app；舊機好筆揀 YogaNotes。
+
+### Notion 同步
+
+寫完撳上傳，YogaNotes 匯出 PDF 入你 Notion database 對應科目，加 `ENote` tag。用你自己嘅 Notion internal integration，只分享俾你揀嗰個 database，app 永遠睇唔到你其他 workspace。主頁多選一次過上傳成批。
+
+### 路線圖
+
+- [ ] 手寫辨識／筆記內搜尋
+- [ ] 更多底紙同自訂底紙
+- [ ] 逐頁 Notion 重新同步
+- [ ] F-Droid 上架
+- [ ] 翻譯
+
+意見同 bug 歡迎去 [Issues](https://github.com/bug-png/YogaNote/issues)。
 
 ### 常見問題
 
 **更新會唔會唔見筆記？** 唔會，覆蓋升級保留，升級前仲有自動備份。解除安裝就冇，記得先匯出備份。
 
 **唔用 Notion 得唔得？** 得，完全離線用到，Notion 只係可選。
+
+**點解 APK 咁細？** 純 Java，冇內置引擎同函式庫，圖示向量手畫。舊硬件上面，細就係功能。
+
+**支筆冇壓感得唔得？** 得，粗幼改跟速度。設定有筆壓測試，睇到支筆實際俾咩數值。
 
 **係唔係其他筆記 app 嘅 fork？** 唔係，由零寫起，冇用其他筆記 app 任何 code 或圖檔。筆跡算法參考 perfect-freehand（MIT），介面跟現代筆記 app 嘅熟悉慣例。
 
@@ -237,10 +272,22 @@ YogaNotes 由零寫起，專為呢部機而做：
 需要 JDK 17 同 Android SDK build-tools 34：
 
 ```bash
-export ANDROID_TOOLS=/path/to/tools
+export ANDROID_TOOLS=/path/to/tools   # 入面有 jdk-17.../ 同 sdk/
 ./build.sh
 ```
 
+產出 APK，用本機生成嘅 keystore 簽名（`app/debug.keystore`，第一次編譯自動建立，唔好 commit）。
+
+### 貢獻
+
+Bug 報告、裝置報告（「我部 Galaxy Note 10.1 行得好好！」）同 pull request 都歡迎，見 [CONTRIBUTING.md](CONTRIBUTING.md)。更新紀錄：[CHANGELOG.md](CHANGELOG.md)。
+
+### 致謝
+
+- 筆跡輪廓算法參考 [perfect-freehand](https://github.com/steveruizok/perfect-freehand)（MIT，© Steve Ruiz）
+- 介面跟現代開源筆記 app 嘅熟悉慣例；冇用其他 app 任何 code 或圖檔
+- 同小喜一齊整，喺真第一代 Lenovo Yoga Book 上面測試
+
 ### 授權
 
-[MIT](LICENSE)。
+[MIT](LICENSE)——任用，保留版權聲明就得。
