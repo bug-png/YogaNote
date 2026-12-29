@@ -1,7 +1,7 @@
 {
-  "versionCode": 18,
-  "versionName": "3.5",
+  "versionCode": 19,
+  "versionName": "3.6",
   "apk_b64_url": "https://raw.githubusercontent.com/bug-png/YogaNote/main/YogaNotes.apk.b64",
-  "sha256": "da472f1cb58c9e154ec6b175c87b6ed1fc3ca261823ebede6d21c55f85233e31",
-  "notes": "Notion 新 API（多 data source 自動揀啱 note 表）；每支筆獨立粗幼同顏色；深色紙邊界同黑白顏色點跟 Saber；修閒置閃退/無反應，加 crash log。筆記保留。"
+  "sha256": "092bbe67c2bf29fa2d7895502fbee032b404ae38107f6147835a826c1510ff76",
+  "notes": "雙指縮放跟中點唔再錯位；螢光筆起筆圓頭唔凹；新筆記預設 A4（可揀 A5/Letter/自訂，舊筆記唔變形，匯出 PDF 跟尺寸）；筆跡形狀 Saber 式調校（粗幼變化、轉角圓滑、起收筆），手感設定預設 Saber 式即時跟筆加筆尖預測。筆記保留。"
 }
