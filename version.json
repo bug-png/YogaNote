@@ -1,7 +1,7 @@
 {
-  "versionCode": 14,
-  "versionName": "3.1",
+  "versionCode": 15,
+  "versionName": "3.2",
   "apk_b64_url": "https://raw.githubusercontent.com/bug-png/YogaNote/main/YogaNotes.apk.b64",
-  "sha256": "b8ce6b3cc60de2174f985cdc4774a9d94eb255e8a6a697bc1e4a2f5aaff3ee8c",
-  "notes": "更新源已預設好，唔使再填連結；之後新版喺 app 入面撳檢查更新就得。工具列跟足 Saber。"
+  "sha256": "8af4160285566ae1d84421b3b131c163356ebac7f9037facf86454bd5805f90d",
+  "notes": "全 app 介面跟 Saber 風格：奶油黃配色、線條圖示、圓角卡片、選單同設定加圖示、launcher 圖示換新。功能不變，筆記保留。"
 }
