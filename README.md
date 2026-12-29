@@ -4,9 +4,11 @@
 
 # YogaNotes
 
-**Handwriting notes that still run beautifully on old Android tablets.**
+**Write by hand. Send straight to Notion. Even on a 2016 tablet.**
 
-Built for the first-generation Lenovo Yoga Book — and for every stylus tablet modern note apps left behind.
+YogaNotes is a tiny, offline-first handwriting app with built-in Notion sync — built for the first-generation Lenovo Yoga Book and every stylus tablet modern note apps left behind.
+
+✨ **Notion direct** · 🪶 **~180 KB** · 📄 **True A4** · 🌙 **Smart-dark exam PDFs** · ✒️ **Real pressure** · 🔌 **Fully offline**
 
 [![Latest release](https://img.shields.io/github/v/release/bug-png/YogaNote?label=latest&color=brightgreen)](https://github.com/bug-png/YogaNote/releases/latest)
 [![Downloads](https://img.shields.io/github/downloads/bug-png/YogaNote/total?color=blue)](https://github.com/bug-png/YogaNote/releases)
@@ -45,6 +47,20 @@ If your tablet still has a great pen but abandoned software, this is for you.
 3. Upgrading over an existing install keeps all your notes. The app also checks for updates in **Settings → Check for updates** and cleans up the downloaded update file afterwards.
 
 Requires **Android 6.0+**. A stylus is recommended; finger input works too.
+
+## Highlights
+
+### 🔗 Notion, built in — not bolted on
+Finish a note, tap upload, done. YogaNotes files the PDF into **your own** Notion database, auto-matched to the right subject and tagged `ENote`. Multi-select a whole batch on the home screen. Your integration is shared with only the one database you choose — the app never sees the rest of your workspace. No Notion? Everything works fully offline.
+
+### 🪶 Tiny and smooth on old hardware
+~180 KB pure Java, zero dependencies, Android 6.0+. Dense pages, background saving, vector ink at device resolution — no lag, no heat, no bloat on weak tablets.
+
+### 📄 Real paper, real exams
+True A4 by default (plus A5, Letter, custom mm), nine paper templates, PDF/PNG exam import with **smart dark mode** that keeps diagrams readable, and export at exact page size.
+
+### ✒️ Pen feel that respects your pen
+Per-pen pressure curves and mm-accurate widths, zoom that remembers where you left each page, and an eraser that can return to your pen automatically. Notes are auto-saved and backed up before every upgrade.
 
 ## Features
 
@@ -152,9 +168,11 @@ Bug reports, device reports ("works great on my Galaxy Note 10.1!") and pull req
 
 <div align="center">
 
-**舊 Android 平板都行得順嘅手寫筆記 app。**
+**手寫完，直接入 Notion。2016 年嘅平板都行得順。**
 
-為第一代 Lenovo Yoga Book 而整——俾所有俾現代筆記 app 遺棄、但支筆仲好好用嘅平板。
+YogaNotes 係細小、離線優先、內置 Notion 同步嘅手寫筆記 app——為第一代 Lenovo Yoga Book 而整，俾所有俾現代筆記 app 遺棄、但支筆仲好好用嘅平板。
+
+✨ **Notion 直傳** · 🪶 **約 180KB** · 📄 **真 A4** · 🌙 **試卷智能深色** · ✒️ **真壓感** · 🔌 **完全離線**
 
 [⬇ 下載最新 APK](https://github.com/bug-png/YogaNote/releases/latest) · [全部版本](https://github.com/bug-png/YogaNote/releases)
 
@@ -170,6 +188,16 @@ YogaNotes 由零寫起，專為呢部機而做：
 - **寫滿成頁都順。** 增量渲染、背景儲存、筆跡用裝置解像度向量直畫，放大唔矇。
 - **真筆感。** 壓感筆跡用 perfect-freehand 式輪廓算法，喺真機上面喺真機上面調校。
 - **你嘅筆記，你嘅雲。** 可選 Notion 同步去你自己嘅 database；唔用就完全離線。
+
+### 賣點
+
+**🔗 Notion 內置，唔係外掛。** 寫完撳上傳就得：PDF 直接入你自己嘅 Notion database，自動對科目、加 `ENote` tag，主頁多選一次過上傳成批。Integration 只分享俾你揀嗰個 database，app 睇唔到你其他嘢。唔用 Notion 就完全離線。
+
+**🪶 細小，舊機都順。** 約 180KB 純 Java、零依賴、Android 6.0 起。寫滿成頁、背景儲存、向量筆跡，弱平板都唔 lag 唔熱。
+
+**📄 真紙張、真試卷。** 預設真 A4（另有 A5、Letter、自訂 mm）、九種底紙、匯入 PDF/PNG 試卷加智能深色保留圖表、匯出跟真尺寸。
+
+**✒️ 尊重支筆。** 每支筆獨立壓感同 mm 粗幼、放大位置記得住、擦完自動返筆、自動儲存加升級前備份。
 
 ### 功能
 
