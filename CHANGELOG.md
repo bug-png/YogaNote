@@ -1,5 +1,11 @@
 # Changelog
 
+## 4.7
+- Search inside notes: per-page keywords (editor menu) + typed text auto-indexed; home search jumps to the matching page. Handwriting itself is not OCR-recognised (no offline model fits this app) — keywords are the bridge
+- More paper: small grid, manuscript, day planner, checklist, two columns; custom paper templates and line colours
+- Page-level Notion re-sync: sync just the current page, replacing only that page PDF on the row
+- Interface languages: Traditional Chinese (Hong Kong / Taiwan), Simplified Chinese, English (main interface; some deep dialogs remain Cantonese)
+
 ## 4.6
 - Crisp ink: vector rendering at device resolution (no blurry upscale when zoomed); vector logo/icons; higher-resolution exam import
 

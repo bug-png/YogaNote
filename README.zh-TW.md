@@ -147,7 +147,6 @@ YogaNotes 從零寫起，專為這台機器而做：
 - [ ] 手寫辨識／筆記內搜尋
 - [ ] 更多底紙與自訂底紙
 - [ ] 逐頁 Notion 重新同步
-- [ ] F-Droid 上架
 - [ ] 翻譯
 
 意見與 bug 歡迎到 [Issues](https://github.com/bug-png/YogaNote/issues)。
