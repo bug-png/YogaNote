@@ -208,6 +208,7 @@ Bug reports, device reports ("works great on my Galaxy Note 10.1!") and pull req
 ## Credits
 
 - Stroke outline algorithm inspired by [perfect-freehand](https://github.com/steveruizok/perfect-freehand) (MIT, © Steve Ruiz)
+- Interface inspired by [Saber](https://github.com/saber-notes/saber); no Saber code or assets are used
 - Interface follows familiar conventions from modern open-source note apps; no other app's code or assets are used
 - Built with Muse (小喜), tested on a real first-generation Lenovo Yoga Book
 

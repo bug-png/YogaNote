@@ -197,6 +197,7 @@ Bug 報告、裝置報告（「我的 Galaxy Note 10.1 跑得很好！」）與 
 ## 致謝
 
 - 筆跡輪廓演算法參考 [perfect-freehand](https://github.com/steveruizok/perfect-freehand)（MIT，© Steve Ruiz）
+- 介面受 [Saber](https://github.com/saber-notes/saber) 啟發，沒有使用 Saber 任何 code 或圖檔
 - 介面跟現代開源筆記 app 的熟悉慣例；沒有使用其他 app 任何 code 或圖檔
 - 與 Muse（小喜）一起做，在真第一代 Lenovo Yoga Book 上測試
 
