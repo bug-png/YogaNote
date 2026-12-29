@@ -1,7 +1,7 @@
 {
-  "versionCode": 21,
-  "versionName": "3.8",
+  "versionCode": 22,
+  "versionName": "3.9",
   "apk_b64_url": "https://raw.githubusercontent.com/bug-png/YogaNote/main/YogaNotes.apk.b64",
-  "sha256": "9a5097f7c3c8662523fcfedd396d2fe691957e6b3c2603abeb502b46af958575",
-  "notes": "放大後入設定再返嚟唔再重置縮放；筆粗幼跟Saber範圍同預設；深色主頁預覽跟深色；修縮放筆跡消失。筆記保留。"
+  "sha256": "ba62322ae47b3703b86036ce469d9ee0c3c60ac240443ff50829671307d302fe",
+  "notes": "多選黃色bar加取消掣，全部唔選自動退出多選。筆記保留。"
 }
