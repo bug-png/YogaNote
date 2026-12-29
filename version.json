@@ -1,7 +1,7 @@
 {
-  "versionCode": 17,
-  "versionName": "3.4",
+  "versionCode": 18,
+  "versionName": "3.5",
   "apk_b64_url": "https://raw.githubusercontent.com/bug-png/YogaNote/main/YogaNotes.apk.b64",
-  "sha256": "75e8ee07769aac194077801517d0c051a4afaf645c40e3931aef5dc1c84e9122",
-  "notes": "修 Notion 連接：改用無 filter 搜尋，由 note 行嘅 parent 搵返 database，唔再話搵唔到；token 自動清空格換行，測試前清舊 cache。筆記保留。"
+  "sha256": "da472f1cb58c9e154ec6b175c87b6ed1fc3ca261823ebede6d21c55f85233e31",
+  "notes": "Notion 新 API（多 data source 自動揀啱 note 表）；每支筆獨立粗幼同顏色；深色紙邊界同黑白顏色點跟 Saber；修閒置閃退/無反應，加 crash log。筆記保留。"
 }
