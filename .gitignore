@@ -1,0 +1,11 @@
+*.apk
+*.idsig
+*.keystore
+*.jks
+app/build/
+build/
+local.properties
+*.b64
+version.json
+crash.log
+.DS_Store
