@@ -1,7 +1,7 @@
 {
-  "versionCode": 24,
-  "versionName": "4.1",
+  "versionCode": 25,
+  "versionName": "4.2",
   "apk_b64_url": "https://raw.githubusercontent.com/bug-png/YogaNote/main/YogaNotes.apk.b64",
-  "sha256": "782ae05ee0facff1f0c99497987040051ba296a0f180d787cd0a139839bb18de",
-  "notes": "壓感加強：鋼筆最明顯、原子筆中等、鉛筆跟住，輕重力粗幼分別大好多；設定加筆壓測試，睇到壓感數字。筆記保留。"
+  "sha256": "7ab2a656e087b6b1c85ddfe5f0d4d4fd77a1c145c87ff65cde18dfc37020d034",
+  "notes": "筆粗幼 mm 修正：顯示幾多 mm，正常壓感就真係幾多 mm（之前壓感倍率令實際粗過標籤，0.4mm 畫出約0.66mm）；螢光筆唔再隱藏乘3.2倍；最幼去到0.20mm。筆記保留。"
 }
