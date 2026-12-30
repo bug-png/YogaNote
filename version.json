@@ -1,7 +1,7 @@
 {
-  "versionCode": 30,
-  "versionName": "4.7",
+  "versionCode": 31,
+  "versionName": "4.8",
   "apk_b64_url": "https://raw.githubusercontent.com/bug-png/YogaNote/main/YogaNotes.apk.b64",
-  "sha256": "182c04b38d396720a5b52cd701bcac54f190a788765338faeeedf1f302a4b977",
-  "notes": "路線圖版：每頁關鍵字搜尋（打字自動入索引）、新底紙（幼格仔/原稿紙/日程/待辦/兩欄）+自訂範本+線色、逐頁同步去 Notion、四語介面（港/台/簡/英）。筆記保留。"
+  "sha256": "7757296ef9899b9837037032afbe64b54a12a2fc0f3986caddc736907df15535",
+  "notes": "Notion 超過免費版 5MB 自動處理：向量原樣分拆成多份上傳（唔壓縮、唔矇），單頁都超先至高 dpi 壓縮。筆記保留。"
 }
