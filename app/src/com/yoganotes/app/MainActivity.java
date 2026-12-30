@@ -66,8 +66,8 @@ public class MainActivity extends Activity {
     // (v4.2 bug: these were hardcoded 24/"4.1" while the manifest said
     // 25/"4.2", so the app installed fine but kept reporting 4.1 and
     // re-prompting for the same update forever.)
-    static int VERSION_CODE=27;
-    static String VERSION_NAME="4.4";
+    static int VERSION_CODE=30;
+    static String VERSION_NAME="4.8";
     void loadInstalledVersion(){
         try{
             android.content.pm.PackageInfo pi=getPackageManager()
@@ -110,6 +110,32 @@ public class MainActivity extends Activity {
         return e;
     }
     void stashEditor(){ EditorState e=captureEditor(); if(e!=null) pendingEditor=e; }
+    // v4.5: persistent zoom/pan per notebook+page. Store zoom RATIO
+    // (scale/fitScale) + centre page point, so reopening (even after
+    // app restart / different viewport) returns to same size/position.
+    String viewKey(){ return curBook==null?null:"view_"+curBook.getName()+"_"+pageIdx; }
+    void saveViewport(){
+        if(canvas==null||curBook==null||!canvas.fitted||canvas.getWidth()<=0) return;
+        String k=viewKey(); if(k==null) return;
+        float ratio=canvas.scale/Math.max(0.01f,canvas.fitScale);
+        float cx=(canvas.getWidth()/2f-canvas.offX)/canvas.scale;
+        float cy=(canvas.getHeight()/2f-canvas.offY)/canvas.scale;
+        prefs.edit().putFloat(k+"_ratio",ratio).putFloat(k+"_cx",cx)
+            .putFloat(k+"_cy",cy).apply();
+    }
+    EditorState savedViewport(){
+        if(curBook==null) return null;
+        String k=viewKey(); if(k==null||!prefs.contains(k+"_ratio")) return null;
+        EditorState e=new EditorState(); e.book=curBook.getAbsolutePath(); e.page=pageIdx;
+        e.fitScale=1f; e.scale=Math.max(0.2f,Math.min(8f,prefs.getFloat(k+"_ratio",1f)));
+        e.centerPageX=prefs.getFloat(k+"_cx",0); e.centerPageY=prefs.getFloat(k+"_cy",0);
+        e.viewW=-1; e.viewH=-1; // force ratio+centre path in fit()
+        e.toolMode=canvas!=null?canvas.toolMode:0;
+        e.penType=canvas!=null?canvas.penType:PEN_BALL;
+        e.color=canvas!=null?canvas.color:0xFF111111;
+        e.baseSize=canvas!=null?canvas.baseSize:4;
+        return e;
+    }
     volatile boolean importCancel=false;
     volatile String importPrefix=""; // batch pack: "第 i/n 本" shown in page progress
     boolean syncLoad=false; // seed/test harness only; real use loads async
@@ -243,8 +269,75 @@ public class MainActivity extends Activity {
         GradientDrawable mask=round(0xFFFFFFFF,r);
         return new RippleDrawable(ColorStateList.valueOf((C("primary")&0x00FFFFFF)|0x33000000),round(bg,r),mask);
     }
+
+    // ---------- v4.7 translations: zh-HK (default) / zh-TW / zh-CN / en ----------
+    // Main-interface strings go through T() (tv/toast/sheetMenu/confirm).
+    // Deep dialogs not in the table stay Cantonese -- honest partial cover.
+    String lang(){ return prefs==null?"hk":prefs.getString("lang","hk"); }
+    static final String[][] TR={
+     {"設定","設定","设置","Settings"},{"  設定","  設定","  设置","  Settings"},
+     {"深色模式","深色模式","深色模式","Dark mode"},{"淺色模式","淺色模式","浅色模式","Light mode"},
+     {"省電模式","省電模式","省电模式","Power saving"},{"筆尖除錯資訊","筆尖除錯資訊","笔尖调试信息","Pen debug info"},
+     {"掌托防誤觸","掌托防誤觸","掌托防误触","Palm rejection"},{"手指都可以寫","手指也可以寫","手指也可以写","Finger drawing"},
+     {"筆壓反應強啲","筆壓反應強一點","笔压反应强一点","Stronger pressure response"},
+     {"擦完自動返筆","擦完自動回筆","擦完自动回笔","Return to pen after erasing"},
+     {"寫字手感","寫字手感","写字手感","Pen feel"},{"筆跡平滑","筆跡平滑","笔迹平滑","Stroke smoothing"},
+     {"平衡","平衡","平衡","Balanced"},{"順滑","順滑","顺滑","Smooth"},
+     {"筆壓測試","筆壓測試","笔压测试","Pressure test"},{"更新","更新","更新","Updates"},
+     {"檢查更新","檢查更新","检查更新","Check for updates"},{"語言","語言","语言","Language"},
+     {"最近筆記","最近筆記","最近笔记","Recent notes"},{"搜尋筆記本","搜尋筆記本","搜索笔记本","Search notebooks"},
+     {"匯入試卷／備份／批量包","匯入試卷／備份／批量包","导入试卷／备份／批量包","Import exam / backup / pack"},
+     {"Notion 筆記","Notion 筆記","Notion 笔记","Notion notes"},{"多選上傳","多選上傳","多选上传","Multi-select upload"},
+     {"完成多選","完成多選","完成多选","Done selecting"},{"取消","取消","取消","Cancel"},
+     {"全選","全選","全选","Select all"},{"清除","清除","清除","Clear"},
+     {"上傳去 Notion","上傳到 Notion","上传到 Notion","Upload to Notion"},
+     {"最近","最近","最近","Recent"},{"全部","全部","全部","All"},{"未分類","未分類","未分类","Uncategorised"},
+     {"＋ 資料夾","＋ 資料夾","＋ 文件夹","＋ Folder"},{"改名","改名","改名","Rename"},
+     {"刪除資料夾","刪除資料夾","删除文件夹","Delete folder"},{"刪除","刪除","删除","Delete"},
+     {"載入緊筆記…","載入筆記中…","加载笔记中…","Loading notes…"},
+     {"  新筆記","  新筆記","  新笔记","  New note"},{"新筆記","新筆記","新笔记","New note"},
+     {"搵唔到筆記本","找不到筆記本","找不到笔记本","No notebooks found"},
+     {"未有筆記","還沒有筆記","还没有笔记","No notes yet"},
+     {"撳右下角「新筆記」開始寫，或者匯入一份試卷操卷","點右下角「新筆記」開始寫，或者匯入一份試卷練習","点右下角「新笔记」开始写，或者导入一份试卷练习","Tap New note to start, or import an exam paper"},
+     {"Yoga 手寫筆記","Yoga 手寫筆記","Yoga 手写笔记","YogaNotes"},
+     {"喺 Create Pad 用 Real Pen 寫，眼望螢幕","在 Create Pad 用 Real Pen 寫，眼望螢幕","在 Create Pad 用 Real Pen 写，眼望屏幕","Write on the Create Pad, eyes on screen"},
+     {"頁面清單","頁面清單","页面列表","Pages"},{"匯入試卷 PDF／圖片","匯入試卷 PDF／圖片","导入试卷 PDF／图片","Import exam PDF / image"},
+     {"插入圖片落呢頁","插入圖片到這一頁","插入图片到这一页","Insert image on this page"},
+     {"匯出…（原色）","匯出…（原色）","导出…（原色）","Export… (original colours)"},
+     {"插入空白頁（呢頁後面）","插入空白頁（這一頁後面）","插入空白页（这一页后面）","Insert blank page after this"},
+     {"上一頁","上一頁","上一页","Previous page"},{"下一頁","下一頁","下一页","Next page"},
+     {"全屏寫字（收起工具列）","全屏寫字（收起工具列）","全屏写字（收起工具栏）","Full-screen writing"},
+     {"揀底紙","選底紙","选底纸","Choose paper"},{"線距","線距","线距","Line spacing"},
+     {"空白","空白","空白","Blank"},{"橫線","橫線","横线","Ruled"},{"格仔","格子","格子","Grid"},
+     {"點陣","點陣","点阵","Dots"},{"學院線（左邊線）","學院線（左邊線）","学院线（左边线）","College (left margin)"},
+     {"學院線（右邊線）","學院線（右邊線）","学院线（右边线）","College (right margin)"},
+     {"五線譜","五線譜","五线谱","Staff (5 lines)"},{"六線譜（結他）","六線譜（吉他）","六线谱（吉他）","Tab (6 lines)"},
+     {"康奈爾筆記","康奈爾筆記","康奈尔笔记","Cornell"},
+     {"幼格仔","細格子","细格子","Small grid"},{"原稿紙","原稿紙","原稿纸","Manuscript"},
+     {"日程時間軸","日程時間軸","日程时间轴","Day planner"},{"待辦清單","待辦清單","待办清单","Checklist"},
+     {"兩欄筆記","兩欄筆記","两栏笔记","Two columns"},
+     {"鋼筆","鋼筆","钢笔","Fountain pen"},{"原子筆","原子筆","圆珠笔","Ballpoint"},
+     {"鉛筆","鉛筆","铅笔","Pencil"},{"螢光筆","螢光筆","荧光笔","Highlighter"},
+     {"加文字","加文字","加文字","Add text"},{"輸入文字","輸入文字","输入文字","Type text"},
+     {"放落頁面","放到頁面","放到页面","Place on page"},{"儲存","儲存","保存","Save"},
+     {"知喇","知道了","知道了","Got it"},{"去設定","去設定","去设置","Open settings"},
+     {"載入緊，等等先","載入中，稍等","加载中，稍等","Loading, please wait"},
+     {"呢頁關鍵字（搜尋用）","這一頁關鍵字（搜尋用）","这一页关键词（搜索用）","Page keywords (for search)"},
+     {"呢頁同步去 Notion","這一頁同步到 Notion","这一页同步到 Notion","Sync this page to Notion"},
+     {"自訂底紙範本","自訂底紙範本","自定义底纸模板","Custom paper templates"},
+     {"儲存做範本","儲存為範本","保存为模板","Save as template"},
+     {"底紙線色","底紙線色","底纸线色","Paper line colour"},
+    };
+    static final java.util.Map<String,String[]> TRMAP=new HashMap<String,String[]>();
+    static{ for(String[] r:TR) TRMAP.put(r[0],r); }
+    String T(String t){
+        if(t==null) return null;
+        String l=lang(); if("hk".equals(l)) return t;
+        String[] r=TRMAP.get(t); if(r==null) return t;
+        return "tw".equals(l)?r[1]:("cn".equals(l)?r[2]:r[3]);
+    }
     TextView tv(String t,float size,int color,boolean bold){
-        TextView v=new TextView(this); v.setText(t); v.setTextSize(size); v.setTextColor(color);
+        TextView v=new TextView(this); v.setText(T(t)); v.setTextSize(size); v.setTextColor(color);
         if(bold) v.setTypeface(Typeface.DEFAULT_BOLD);
         if(size>=17) v.setLetterSpacing(0.01f);
         v.setLineSpacing(0,1.12f);
@@ -255,6 +348,27 @@ public class MainActivity extends Activity {
     LinearLayout.LayoutParams lp(int w,int h){ return new LinearLayout.LayoutParams(w,h); }
     LinearLayout.LayoutParams lpw(float weight){ return new LinearLayout.LayoutParams(0,-2,weight); }
 
+    /** Old logo redrawn as vector at device resolution (the PNG in
+     *  drawable/ was mdpi colormap, density-upscaled = blurry). */
+    class LogoView extends View{
+        Paint lp=new Paint(Paint.ANTI_ALIAS_FLAG);
+        LogoView(){ super(MainActivity.this); setLayerType(LAYER_TYPE_HARDWARE,null); }
+        protected void onDraw(Canvas c){
+            float w=getWidth(),h=getHeight(),u=Math.min(w,h)/100f;
+            c.save(); c.translate((w-100*u)/2,(h-100*u)/2); c.scale(u,u);
+            lp.setStyle(Paint.Style.FILL); lp.setColor(0xFFF7F3E8);
+            c.drawRoundRect(new RectF(2,2,98,98),14,14,lp);
+            lp.setStyle(Paint.Style.STROKE); lp.setStrokeCap(Paint.Cap.ROUND);
+            lp.setColor(0xFFB9C9D6); lp.setStrokeWidth(3.2f);
+            for(int i=0;i<4;i++){ float y=28+i*17; c.drawLine(12,y,88,y,lp); }
+            lp.setColor(0xFF1A1A1A); lp.setStrokeWidth(8.5f); lp.setStrokeJoin(Paint.Join.ROUND);
+            Path z=new Path(); z.moveTo(20,78); z.lineTo(42,34); z.lineTo(58,66); z.lineTo(76,30);
+            c.drawPath(z,lp);
+            lp.setStyle(Paint.Style.FILL); lp.setColor(0xFFE53935);
+            c.drawCircle(80,24,9,lp);
+            c.restore();
+        }
+    }
     /** Saber-style line icons, 24 grid, ~1.9 stroke, round caps.
      *  Every shape drawn by us from the generic tool concept (pen, eraser,
      *  lasso...); no Saber icon files or paths copied. */
@@ -262,7 +376,7 @@ public class MainActivity extends Activity {
         String icon; int color;
         Paint f=new Paint(Paint.ANTI_ALIAS_FLAG), p=new Paint(Paint.ANTI_ALIAS_FLAG);
         Path q=new Path(); RectF arcR=new RectF();
-        IconView(String i,int c){ super(MainActivity.this); icon=i; color=c; }
+        IconView(String i,int c){ super(MainActivity.this); icon=i; color=c; setLayerType(LAYER_TYPE_HARDWARE,null); }
         void line(Canvas c,float x1,float y1,float x2,float y2){
             q.reset(); q.moveTo(x1,y1); q.lineTo(x2,y2); c.drawPath(q,p); }
         void circ(Canvas c,float cx,float cy,float r){ arcR.set(cx-r,cy-r,cx+r,cy+r); c.drawArc(arcR,0,360,false,p); }
@@ -277,7 +391,7 @@ public class MainActivity extends Activity {
             float w=getWidth(),h=getHeight(),u=Math.min(w,h)/24f;
             f.setColor(color); f.setStyle(Paint.Style.FILL);
             p.setColor(color); p.setStyle(Paint.Style.STROKE);
-            p.setStrokeWidth(1.9f); p.setStrokeCap(Paint.Cap.ROUND); p.setStrokeJoin(Paint.Join.ROUND);
+            p.setStrokeWidth(2.05f); p.setStrokeCap(Paint.Cap.ROUND); p.setStrokeJoin(Paint.Join.ROUND);
             p.setPathEffect(null);
             c.save(); c.translate((w-24*u)/2,(h-24*u)/2); c.scale(u,u);
             String i=icon;
@@ -529,18 +643,40 @@ public class MainActivity extends Activity {
         void dirtyBBox(){ bboxOk=false; cachedPath=null; cachedPts=-1; }
     }
     // Paper templates (Saber CanvasBackgroundPattern set, reimplemented)
-    static final String[] PAPER_NAMES={"空白","橫線","格仔","點陣","學院線（左邊線）","學院線（右邊線）","五線譜","六線譜（結他）","康奈爾筆記"};
+    static final String[] PAPER_NAMES={"空白","橫線","格仔","點陣","學院線（左邊線）","學院線（右邊線）","五線譜","六線譜（結他）","康奈爾筆記","幼格仔","原稿紙","日程時間軸","待辦清單","兩欄筆記"};
     boolean powerSave(){ return prefs.getBoolean("powerSave",false); }
-    int[] paperSpec(File book){ // returns {pattern,lineHeight}, backward compatible with "1"
+    int[] paperSpec(File book){ // {pattern,lineHeight,lineColour}; old "1"/"1:56" still read
         String t=readText(new File(book,"paper.txt"),"1").trim();
         try{ String[] a=t.split(":"); int pat=Integer.parseInt(a[0]);
             int lh=a.length>1?Integer.parseInt(a[1]):56;
-            return new int[]{Math.max(0,Math.min(8,pat)),Math.max(28,Math.min(110,lh))};
-        }catch(Exception e){ return new int[]{1,56}; }
+            int col=a.length>2?(int)Long.parseLong(a[2],16):0;
+            return new int[]{Math.max(0,Math.min(PAPER_NAMES.length-1,pat)),
+                Math.max(28,Math.min(110,lh)),col};
+        }catch(Exception e){ return new int[]{1,56,0}; }
     }
-    void savePaperSpec(File book,int pat,int lh){
-        writeText(new File(book,"paper.txt"),pat+":"+lh);
-        prefs.edit().putInt("lastPaper",pat).putInt("lastLineH",lh).apply();
+    void savePaperSpec(File book,int pat,int lh){ savePaperSpec(book,pat,lh,
+        canvas==null?0:canvas.paperColor); }
+    void savePaperSpec(File book,int pat,int lh,int col){
+        writeText(new File(book,"paper.txt"),pat+":"+lh+":"+
+            Integer.toHexString(col));
+        prefs.edit().putInt("lastPaper",pat).putInt("lastLineH",lh)
+            .putInt("lastPaperColor",col).apply();
+    }
+    // custom paper templates: prefs lines name|pat|lh|colourHex
+    List<String[]> paperTemplates(){
+        List<String[]> r=new ArrayList<String[]>();
+        for(String ln:prefs.getString("paperTemplates","").split("\n")){
+            String[] a=ln.split("\\|"); if(a.length==4) r.add(a); }
+        return r;
+    }
+    void savePaperTemplate(String name,int pat,int lh,int col){
+        StringBuilder sb=new StringBuilder();
+        for(String[] a:paperTemplates()) if(!a[0].equals(name))
+            sb.append(a[0]).append("|").append(a[1]).append("|")
+              .append(a[2]).append("|").append(a[3]).append("\n");
+        sb.append(name.replace("|"," ")).append("|").append(pat).append("|")
+          .append(lh).append("|").append(Integer.toHexString(col)).append("\n");
+        prefs.edit().putString("paperTemplates",sb.toString()).apply();
     }
 
 
@@ -606,6 +742,7 @@ public class MainActivity extends Activity {
         if(getIntent()!=null&&getIntent().getBooleanExtra("seed",false)){
             prefs.edit().putBoolean("dark","bookdark".equals(getIntent().getStringExtra("screen"))||"examdark".equals(getIntent().getStringExtra("screen"))).putInt("pdfDarkMode",getIntent().getIntExtra("darkMode",0)).apply();
             syncLoad=true;
+            if(getIntent().getStringExtra("lang")!=null) prefs.edit().putString("lang",getIntent().getStringExtra("lang")).apply();
             seedDemo();
         }
         boolean restored=false;
@@ -708,7 +845,7 @@ public class MainActivity extends Activity {
         }
         if(u!=null) startImport(u,false);
     }
-    protected void onPause(){ super.onPause(); if(canvas!=null) canvas.flushSave(); }
+    protected void onPause(){ super.onPause(); saveViewport(); if(canvas!=null) canvas.flushSave(); }
     protected void onSaveInstanceState(Bundle out){
         super.onSaveInstanceState(out);
         EditorState e=captureEditor(); if(e==null) e=pendingEditor;
@@ -1010,7 +1147,7 @@ public class MainActivity extends Activity {
         if(r.isEmpty()){ File p=new File(b,"p0001.dat"); try{p.createNewFile();}catch(Exception e){} r.add(p); }
         return r;
     }
-    void toast(String t){ Toast.makeText(this,t,Toast.LENGTH_LONG).show(); }
+    void toast(String t){ Toast.makeText(this,T(t),Toast.LENGTH_LONG).show(); }
     void deleteRec(File f){ if(f.isDirectory()){ File[] c=f.listFiles(); if(c!=null) for(File x:c) deleteRec(x);} f.delete(); }
 
     // ---------- Home (Saber-like recent grid, Material 3) ----------
@@ -1023,6 +1160,7 @@ public class MainActivity extends Activity {
     static class BookInfo{
         File book; String name="",folder="",subject="",tag="";
         boolean notionLinked=false;
+        String index=""; int matchPage=-1; String matchText="";
         int pageCount=0,thumbW=PW,thumbH=PH;
         long size=0,modified=0,srcMtime=0;
     }
@@ -1040,6 +1178,15 @@ public class MainActivity extends Activity {
         else if(in.folder.length()>0) in.subject=in.folder;
         else { String pa=parseSubjectFromName(in.name); in.subject=pa==null?"":pa; }
         List<File> ps=listPages(b); in.pageCount=ps.size();
+        // v4.7 search index: per-page keywords + typed text (pNNNN.kw.txt).
+        // Handwriting itself is NOT OCR'd (no offline model fits this app);
+        // keywords are the honest bridge -- tag a page once, find it forever.
+        StringBuilder ix=new StringBuilder();
+        for(int i=0;i<ps.size();i++){
+            String kw=readText(new File(b,baseOfStatic(ps.get(i))+".kw.txt"),"");
+            if(kw.length()>0) ix.append(i).append("\u0001").append(kw).append("\u0002");
+        }
+        in.index=ix.toString();
         if(!ps.isEmpty()){ int[] sz=pageSize(ps.get(0)); in.thumbW=sz[0]; in.thumbH=sz[1]; }
         in.size=dirSize(b); in.modified=bookModified(b);
         in.srcMtime=thumbSourceMtime(b);
@@ -1058,7 +1205,23 @@ public class MainActivity extends Activity {
             List<BookInfo> vis=new ArrayList<BookInfo>();
             for(File b:listBooks()){
                 BookInfo in=scanBook(b);
-                if(q.length()>0&&!in.name.contains(q)) continue;
+                if(q.length()>0){
+                    String ql=q.toLowerCase();
+                    boolean hit=in.name.toLowerCase().contains(ql)
+                        ||in.folder.toLowerCase().contains(ql)
+                        ||in.subject.toLowerCase().contains(ql);
+                    if(!hit&&in.index.length()>0){
+                        for(String ent:in.index.split("\u0002")){
+                            String[] kv=ent.split("\u0001",2);
+                            if(kv.length==2&&kv[1].toLowerCase().contains(ql)){
+                                hit=true;
+                                try{ in.matchPage=Integer.parseInt(kv[0]); }catch(Exception e){}
+                                in.matchText=kv[1]; break;
+                            }
+                        }
+                    }
+                    if(!hit) continue;
+                }
                 if(folder.equals("__none")&&in.folder.length()>0) continue;
                 if(!folder.startsWith("__")&&!in.folder.equals(folder)) continue;
                 vis.add(in);
@@ -1085,9 +1248,7 @@ public class MainActivity extends Activity {
         LinearLayout lay=col(); lay.setPadding(dp(28),dp(20),dp(28),dp(96));
         // top app bar
         LinearLayout bar=row();
-        ImageView logo=new ImageView(this); // pre-v3.2 launcher logo restored
-        logo.setImageResource(getResources().getIdentifier("ic_logo_old","drawable",getPackageName()));
-        logo.setScaleType(ImageView.ScaleType.FIT_CENTER);
+        LogoView logo=new LogoView(); // old logo, vector-crisp
         LinearLayout.LayoutParams lgp=lp(dp(52),dp(52)); lgp.setMargins(0,0,dp(14),0);
         bar.addView(logo,lgp);
         LinearLayout titles=col();
@@ -1098,7 +1259,7 @@ public class MainActivity extends Activity {
         LinearLayout search=row(); search.setBackground(round(C("surfaceContainerHigh"),28));
         search.setPadding(dp(14),0,dp(14),0);
         search.addView(new IconView("search",C("onSurfaceVariant")),lp(dp(22),dp(22)));
-        final EditText se=new EditText(this); se.setHint("搜尋筆記本"); se.setText(homeQuery);
+        final EditText se=new EditText(this); se.setHint(T("搜尋筆記本")); se.setText(homeQuery);
         se.setTextSize(15); se.setTextColor(C("onSurface")); se.setHintTextColor(C("onSurfaceVariant"));
         se.setBackgroundColor(0x00000000); se.setSingleLine(true);
         se.setFocusable(true); se.setFocusableInTouchMode(true);
@@ -1287,6 +1448,11 @@ public class MainActivity extends Activity {
         String subjTag=in.subject;
         texts.addView(tv(in.pageCount+" 頁 · "+fmtSize(in.size)+" · "+sdf.format(new Date(in.modified))
             +(subjTag.length()>0?" · 科目："+subjTag:"")+(fl.length()>0&&!fl.equals(subjTag)?" · "+fl:""),12.5f,C("onSurfaceVariant"),false));
+        if(in.matchPage>=0&&homeQuery.length()>0){
+            TextView mt=tv("第 "+(in.matchPage+1)+" 頁："+in.matchText,12.5f,C("primary"),true);
+            mt.setSingleLine(true); mt.setEllipsize(TextUtils.TruncateAt.END);
+            texts.addView(mt);
+        }
         info.addView(texts,lpw(1));
         info.addView(iconBtn("more",false,new View.OnClickListener(){public void onClick(View v){ bookMenu(b); }}),lp(dp(44),dp(44)));
         card.addView(info);
@@ -1296,7 +1462,8 @@ public class MainActivity extends Activity {
                 else selectedBooks.add(b.getName());
                 if(selectedBooks.isEmpty()) selectMode=false;
                 showHome();
-            } else openBook(b); }});
+            } else if(in.matchPage>=0&&homeQuery.length()>0) openBookAt(b,in.matchPage);
+            else openBook(b); }});
         card.setOnLongClickListener(new View.OnLongClickListener(){
             public boolean onLongClick(View v){
                 if(!selectMode){ selectMode=true; selectedBooks.add(b.getName());
@@ -2244,7 +2411,7 @@ public class MainActivity extends Activity {
             if(c==404) return "搵唔到嗰個 database／行，可能未分享俾 integration，或者已被刪除。";
             if(c==429) return "Notion 限流，稍等一陣再試。";
             if(m!=null&&m.toLowerCase().contains("free plan"))
-                return "Notion 免費版上傳上限 5MB，呢份 PDF 太大。試下減少頁數或者分開同步。";
+                return "Notion 免費版上傳上限 5MB。YogaNotes 已自動壓縮／分拆，仍然失敗可能係單頁圖片太大，請再試一次。";
             return "Notion 回覆錯誤（"+c+"）"+(m!=null&&m.length()>0?"："+m:"");
         }
         if(e instanceof java.net.UnknownHostException||e instanceof java.net.ConnectException
@@ -2479,7 +2646,7 @@ public class MainActivity extends Activity {
         card.addView(tv(has?("已儲存 token（••••）"
                 +(dbTitle.length()>0?"，database："+dbTitle:"")
                 +"。token 只存喺呢部機 app 私有空間，唔會顯示原文。")
-            :"貼上 YogaNotes integration 嘅 token，之後主頁「Notion 筆記」可以按科目下載 note，寫完同步返去對應科目。同步寫入要 integration 開 Update + Insert content。",
+            :"貼上 YogaNotes integration 嘅 token，之後主頁「Notion 筆記」可以按科目下載 note，寫完同步返去對應科目。同步寫入要 integration 開 Update + Insert content。超過 Notion 免費版 5MB 會自動分拆成多份上傳（向量原樣、唔壓縮唔矇；單頁都超先至壓縮）。",
             13,C("onSurfaceVariant"),false));
         final EditText et=new EditText(this); et.setSingleLine(true);
         et.setHint(has?"貼新 token 取代舊嘅":"ntn_… / secret_…");
@@ -2787,29 +2954,98 @@ public class MainActivity extends Activity {
      *  Files (keep originals, replace previous YogaNotes file).
      *  Unlinked: create new row with Name/Select/Tags[ENote]/Files. */
     String syncBookBlocking(File book,String subject,ProgressDialog pd,String prefix) throws Exception{
+        return syncBookBlocking(book,subject,pd,prefix,-1);
+    }
+    /** pageOnly>=0: page-level re-sync, replace only base-pN-YogaNotes.pdf */
+    String syncBookBlocking(File book,String subject,ProgressDialog pd,String prefix,int pageOnly) throws Exception{
         awaitSaveBarrierBg(); // exported PDF includes the latest ink
         String[] link=notionLink(book);
         String base=bookName(book).replaceAll("[\\\\/:*?\"<>|]","_");
-        String fileName=base+"-YogaNotes.pdf";
+        String fileName=pageOnly>=0?base+"-p"+(pageOnly+1)+"-YogaNotes.pdf":base+"-YogaNotes.pdf";
         File dir=new File(getCacheDir(),"notion-sync"); dir.mkdirs();
         File pdf=new File(dir,fileName);
         if(pdf.exists()) pdf.delete();
         if(pd!=null) progress(pd,prefix+"匯出 PDF 緊…");
         List<File> snapPages=listPages(book);
+        if(pageOnly>=0){
+            if(pageOnly>=snapPages.size()) throw new Exception("頁面唔存在");
+            snapPages=new ArrayList<File>(snapPages.subList(pageOnly,pageOnly+1));
+        }
         int snapPaper=paperSpec(book)[0];
         CanvasView keepCanvas=canvas;
         if(canvas==null){ canvas=new CanvasView(MainActivity.this);
             canvas.paper=snapPaper; }
-        try{ exportPdf(pdf,pd,snapPages,snapPaper); }
-        finally{ if(keepCanvas==null){ canvas.dispose(); canvas=null; } }
+        // Notion free plan: 5MB/file. Auto-compress, then auto-split.
+        final long NOTION_LIMIT=4700000L; // safely under 5MB
+        List<File> partFiles=new ArrayList<File>();
+        List<String> partNames=new ArrayList<String>();
+        try{
+            exportPdf(pdf,pd,snapPages,snapPaper);
+            if(exportCancel) throw new Exception("cancelled");
+            if(pdf.length()<=NOTION_LIMIT){
+                partFiles.add(pdf); partNames.add(fileName);
+            }else if(snapPages.size()==1){
+                // single page only: raster-compress, high dpi floor first
+                if(pd!=null) progress(pd,prefix+"PDF "+fmtSize(pdf.length())
+                    +" 超過 Notion 5MB，自動壓縮緊（保質）…");
+                int[] dpis={200,175,150,130,110,90,72};
+                for(int dpi:dpis){
+                    exportPdf(pdf,pd,snapPages,snapPaper,dpi);
+                    if(exportCancel) throw new Exception("cancelled");
+                    if(pdf.length()<=NOTION_LIMIT) break;
+                }
+                partFiles.add(pdf); partNames.add(fileName);
+            }else{
+                // Quality first: split pages, each part stays VECTOR
+                // (identical quality). Raster only if one page alone
+                // still exceeds the limit.
+                if(pd!=null) progress(pd,prefix+"PDF "+fmtSize(pdf.length())
+                    +" 超過 Notion 5MB，自動分拆上傳（唔壓縮、唔矇）…");
+                int start=0;
+                while(start<snapPages.size()){
+                    int end=snapPages.size();
+                    File probe=new File(dir,"probe.pdf");
+                    while(true){
+                        List<File> sub=new ArrayList<File>(
+                            snapPages.subList(start,end));
+                        exportPdf(probe,pd,sub,snapPaper); // vector
+                        if(exportCancel) throw new Exception("cancelled");
+                        if(probe.length()<=NOTION_LIMIT) break;
+                        if(end==start+1){
+                            int[] dpis={200,175,150,130,110,90,72};
+                            for(int dpi:dpis){
+                                exportPdf(probe,pd,sub,snapPaper,dpi);
+                                if(probe.length()<=NOTION_LIMIT) break;
+                            }
+                            break;
+                        }
+                        end=start+Math.max(1,(end-start)/2);
+                    }
+                    File part=new File(dir,"part"+(partFiles.size()+1)+".pdf");
+                    if(part.exists()) part.delete();
+                    if(!probe.renameTo(part)) throw new Exception("寫唔到分拆檔案");
+                    partFiles.add(part);
+                    start=end;
+                }
+                for(int k=0;k<partFiles.size();k++)
+                    partNames.add(base+"-YogaNotes-"+(k+1)+"of"+partFiles.size()+".pdf");
+                pdf.delete();
+            }
+        }finally{ if(keepCanvas==null){ canvas.dispose(); canvas=null; } }
         if(exportCancel) throw new Exception("cancelled");
-        if(pd!=null) progress(pd,prefix+"上傳緊去 Notion（"+fmtSize(pdf.length())+"）…");
-        String upId=notionUploadPdf(pdf,fileName,pd);
+        JSONArray fileObjs=new JSONArray();
+        for(int k=0;k<partFiles.size();k++){
+            File pf2=partFiles.get(k); String fn=partNames.get(k);
+            if(pd!=null) progress(pd,prefix+"上傳緊去 Notion"
+                +(partFiles.size()>1?("（第 "+(k+1)+"/"+partFiles.size()+" 份，"):"（")
+                +fmtSize(pf2.length())+"）…");
+            String upId=notionUploadPdf(pf2,fn,pd);
+            JSONObject fo=new JSONObject();
+            fo.put("name",fn); fo.put("type","file_upload");
+            fo.put("file_upload",new JSONObject().put("id",upId));
+            fileObjs.put(fo);
+        }
         if(pd!=null) progress(pd,prefix+"掛返去 Notion「"+subject+"」…");
-        JSONObject fileObj=new JSONObject();
-        fileObj.put("name",fileName);
-        fileObj.put("type","file_upload");
-        fileObj.put("file_upload",new JSONObject().put("id",upId));
         String pageId=link[0];
         JSONObject props=new JSONObject();
         props.put("Name",new JSONObject().put("title",new JSONArray()
@@ -2827,7 +3063,11 @@ public class MainActivity extends Activity {
             JSONArray old=fm==null?null:fm.optJSONArray("files");
             if(old!=null) for(int i=0;i<old.length();i++){
                 JSONObject f=old.getJSONObject(i);
-                if(f.optString("name","").endsWith("-YogaNotes.pdf")) continue;
+                String on=f.optString("name","");
+                if(on.equals(fileName)) continue;
+                if(pageOnly<0&&(on.equals(base+"-YogaNotes.pdf")
+                    ||on.matches(java.util.regex.Pattern.quote(base)
+                        +"-YogaNotes-[0-9]+of[0-9]+\\.pdf"))) continue;
                 JSONObject keep=new JSONObject();
                 keep.put("name",f.optString("name","檔案"));
                 if(f.optString("type","").equals("external")){
@@ -2841,7 +3081,7 @@ public class MainActivity extends Activity {
                 }
                 files.put(keep);
             }
-            files.put(fileObj);
+            for(int k=0;k<fileObjs.length();k++) files.put(fileObjs.getJSONObject(k));
             JSONObject tg=pp==null?null:pp.optJSONObject("Tags");
             JSONArray oldTags=tg==null?null:tg.optJSONArray("multi_select");
             if(oldTags!=null) for(int i=0;i<oldTags.length();i++){
@@ -2858,8 +3098,7 @@ public class MainActivity extends Activity {
         }else{
             props.put("Tags",new JSONObject().put("multi_select",
                 new JSONArray().put(new JSONObject().put("name","ENote"))));
-            props.put("Files & media",new JSONObject().put("files",
-                new JSONArray().put(fileObj)));
+            props.put("Files & media",new JSONObject().put("files",fileObjs));
             JSONObject create=new JSONObject();
             create.put("parent",new JSONObject()
                 .put("type","data_source_id")
@@ -2868,8 +3107,10 @@ public class MainActivity extends Activity {
             JSONObject created=notionReq("POST","/v1/pages",create,"2025-09-03");
             pageId=created.optString("id","");
         }
-        saveNotionLink(book,pageId,subject,fileName);
+        if(pageOnly<0) saveNotionLink(book,pageId,subject,fileName);
+        else saveNotionLink(book,pageId,subject,link[2]);
         notionQueueRemove(book);
+        for(File pf3:partFiles) pf3.delete();
         pdf.delete();
         return pageId;
     }
@@ -3123,6 +3364,10 @@ public class MainActivity extends Activity {
                 syncToNotionResolved(book,link); }});
         }});
     }
+    int pendingPageSync=-1;
+    void syncPageToNotion(final File book,final int pg){
+        pendingPageSync=pg; syncToNotion(book);
+    }
     void syncToNotionResolved(final File book,final String[] link){
         if(link[0].length()==0&&link[1].length()==0){
             // unlinked: choose subject first (from live database)
@@ -3170,10 +3415,12 @@ public class MainActivity extends Activity {
         pd.show();
         new Thread(new Runnable(){public void run(){
             try{
-                syncBookBlocking(book,link[1],pd,"");
+                final int pgOnly=pendingPageSync; pendingPageSync=-1;
+                syncBookBlocking(book,link[1],pd,"",pgOnly);
                 final String fsub=link[1];
                 ui.post(new Runnable(){public void run(){ pd.dismiss();
-                    toast("已同步去 Notion「"+fsub+"」（ENote，原檔保留）");
+                    toast(pgOnly>=0?"第 "+(pgOnly+1)+" 頁已同步去 Notion「"+fsub+"」"
+                        :"已同步去 Notion「"+fsub+"」（ENote，原檔保留）");
                     if(canvas==null) showHome(); }});
             }catch(final Throwable e){
                 boolean network=e instanceof java.net.UnknownHostException
@@ -3334,6 +3581,7 @@ public class MainActivity extends Activity {
             public void onStartTrackingTouch(SeekBar s){} public void onStopTrackingTouch(SeekBar s){}
         });
         sm.addView(sb); list.addView(sm);
+        list.addView(languageCard(fromEditor));
         list.addView(pageSizeCard(fromEditor));
         list.addView(notionSettingsCard(fromEditor));
         // update card
@@ -3371,6 +3619,21 @@ public class MainActivity extends Activity {
         setContentView(lay);
     }
 
+
+    View languageCard(final boolean fromEditor){
+        LinearLayout card=col(); card.setBackground(round(C("surfaceContainer"),24));
+        card.setPadding(dp(20),dp(16),dp(20),dp(16));
+        LinearLayout.LayoutParams cp=lp(-1,-2); cp.setMargins(0,dp(6),0,dp(6)); card.setLayoutParams(cp);
+        card.addView(tv("語言",16,C("onSurface"),true));
+        LinearLayout r=row(); r.setPadding(0,dp(12),0,0);
+        String[][] langs={{"hk","繁體中文（香港）"},{"tw","繁體中文（台灣）"},{"cn","簡體中文"},{"en","English"}};
+        for(final String[] lg:langs){
+            TextView ch=chip(lg[1],lang().equals(lg[0]),new View.OnClickListener(){public void onClick(View v){
+                prefs.edit().putString("lang",lg[0]).apply(); showSettings(fromEditor); }});
+            LinearLayout.LayoutParams chp=lp(-2,-2); chp.setMargins(0,0,dp(8),0); r.addView(ch,chp);
+        }
+        card.addView(r); return card;
+    }
     View penTestCard(){
         LinearLayout card=col(); card.setBackground(round(C("surfaceContainer"),24));
         card.setPadding(dp(20),dp(16),dp(20),dp(16));
@@ -3657,7 +3920,7 @@ public class MainActivity extends Activity {
                 pw=page.getWidth(); ph=page.getHeight(); // PDF points
                 // preserve aspect ratio exactly: one scale for both axes,
                 // never clamp width/height independently (that distorted)
-                float sc=Math.min(1600f/Math.max(pw,ph),3f);
+                float sc=Math.min(2480f/Math.max(pw,ph),4.2f);
                 w=Math.round(pw*sc); h=Math.round(ph*sc);
                 if(Math.min(w,h)<200){ float up=200f/Math.min(w,h);
                     if(Math.max(w,h)*up<=4000){ w=Math.round(w*up); h=Math.round(h*up); } }
@@ -3712,7 +3975,7 @@ public class MainActivity extends Activity {
     void saveBg(File book,File pageFile,Bitmap bm,int w,int h,int ptW,int ptH) throws Exception{
         String base=baseOf(pageFile);
         FileOutputStream fos=new FileOutputStream(new File(book,base+".jpg"));
-        bm.compress(Bitmap.CompressFormat.JPEG,82,fos); fos.close();
+        bm.compress(Bitmap.CompressFormat.JPEG,92,fos); fos.close();
         String meta=w+"x"+h+(ptW>0&&ptH>0?"@"+ptW+"x"+ptH:"");
         writeText(new File(book,base+".meta"),meta);
     }
@@ -3985,7 +4248,7 @@ public class MainActivity extends Activity {
         FrameLayout rootLay=new FrameLayout(this); editorRoot=rootLay;
         rootLay.setBackgroundColor(C("canvasBg"));
         canvas=new CanvasView(this);
-        canvas.paper=prefs.getInt("lastPaper",1);
+        canvas.paper=prefs.getInt("lastPaper",1); canvas.paperColor=prefs.getInt("lastPaperColor",0);
         canvas.lineH=prefs.getInt("lastLineH",56);
         applyTool(prefs.getInt("penType",PEN_BALL));
         if(restore!=null){ canvas.toolMode=restore.toolMode; canvas.penType=restore.penType;
@@ -3999,7 +4262,7 @@ public class MainActivity extends Activity {
         bar.setBackgroundColor(C("surface"));
         bar.setPadding(dp(6),dp(4),dp(6),dp(2));
         bar.addView(iconBtn("back",false,new View.OnClickListener(){public void onClick(View v){
-            canvas.flushSave();
+            saveViewport(); canvas.flushSave();
             final File cb=curBook;
             IO_EXEC.execute(new Runnable(){public void run(){
                 new File(cb,"thumb.jpg").delete();
@@ -4083,7 +4346,7 @@ public class MainActivity extends Activity {
                    ||!curBook.getAbsolutePath().equals(b.getAbsolutePath())) return;
                 pages=ps;
                 pageIdx=Math.max(0,Math.min(startPage,pages.size()-1));
-                canvas.paper=paper[0]; canvas.lineH=paper[1];
+                canvas.paper=paper[0]; canvas.lineH=paper[1]; canvas.paperColor=paper.length>2?paper[2]:0;
                 curBookName=name; curNotionLabel=label;
                 if(titleTv!=null) titleTv.setText(name);
                 loadPage();
@@ -4108,6 +4371,7 @@ public class MainActivity extends Activity {
     void updateZoom(){
         if(zoomTv!=null&&canvas!=null)
             zoomTv.setText(String.format("%.1fx",canvas.scale/Math.max(0.01f,canvas.fitScale)));
+        saveViewport();
     }
     void buildLeftTools(){
         if(!(leftTools instanceof LinearLayout)) return;
@@ -4376,7 +4640,7 @@ public class MainActivity extends Activity {
             "頁面清單","底紙："+(canvas.hasBg?"試卷頁（唔使底紙）":PAPER_NAMES[canvas.paper]),
             "試卷深色："+PDF_DARK_NAMES[pdfDarkMode()],
             "匯入試卷 PDF／圖片","插入圖片落呢頁","匯出…（原色）",
-            "同步去 Notion"+curNotionLabel,
+            "同步去 Notion"+curNotionLabel,"呢頁同步去 Notion","呢頁關鍵字（搜尋用）",
             "插入空白頁（呢頁後面）","上一頁","下一頁",
             dark()?"淺色模式":"深色模式","全屏寫字（收起工具列）","設定"},
             new DialogInterface.OnClickListener(){public void onClick(DialogInterface d,int w){
@@ -4387,14 +4651,40 @@ public class MainActivity extends Activity {
                 else if(w==4) pickInsertImage();
                 else if(w==5) exportDialog();
                 else if(w==6) syncToNotion(curBook);
-                else if(w==7) insertPageAfter();
-                else if(w==8) gotoPage(pageIdx-1);
-                else if(w==9) gotoPage(pageIdx+1);
-                else if(w==10){ canvas.flushSave();
+                else if(w==7) syncPageToNotion(curBook,pageIdx);
+                else if(w==8) pageKeywordsDialog();
+                else if(w==9) insertPageAfter();
+                else if(w==10) gotoPage(pageIdx-1);
+                else if(w==11) gotoPage(pageIdx+1);
+                else if(w==12){ canvas.flushSave();
                     prefs.edit().putBoolean("dark",!dark()).apply(); openBookAt(curBook,pageIdx); }
-                else if(w==11) setToolbarHidden(true);
+                else if(w==13) setToolbarHidden(true);
                 else showSettings(true);
             }});
+    }
+
+    void pageKeywordsDialog(){
+        if(pages.isEmpty()) return;
+        final File kwf=new File(curBook,baseOfStatic(pages.get(pageIdx))+".kw.txt");
+        final EditText et=new EditText(this);
+        et.setHint("例如：光合作用 photosynthesis"); et.setTextColor(C("onSurface"));
+        et.setHintTextColor(C("onSurfaceVariant")); et.setTextSize(17);
+        et.setPadding(dp(20),dp(16),dp(20),dp(16));
+        IO_EXEC.execute(new Runnable(){public void run(){
+            final String old=readText(kwf,"");
+            ui.post(new Runnable(){public void run(){ et.setText(old); }}); }});
+        new AlertDialog.Builder(this)
+            .setTitle("呢頁關鍵字（第 "+(pageIdx+1)+" 頁）")
+            .setMessage("手寫字本身未有離線辨識；俾呢頁幾個關鍵字，之後喺主頁搜尋就搵得返呢頁。打字工具打嘅字會自動入索引。")
+            .setView(et)
+            .setPositiveButton("儲存",new DialogInterface.OnClickListener(){
+                public void onClick(DialogInterface d,int w){
+                    final String t=et.getText().toString().trim();
+                    IO_EXEC.execute(new Runnable(){public void run(){
+                        if(t.length()==0) kwf.delete(); else writeText(kwf,t); }});
+                    toast("關鍵字已儲存，主頁搜尋搵到呢頁");
+                }})
+            .setNegativeButton("取消",null).show();
     }
     void pdfDarkDialog(){
         sheetMenu("試卷／紙面深色點變？（只影響睇，匯出照原色）",PDF_DARK_NAMES,
@@ -4409,10 +4699,12 @@ public class MainActivity extends Activity {
     }
     void loadPage(){
         if(canvas==null||pages.isEmpty()) return;
+        if(canvas.restoreState==null) canvas.restoreState=savedViewport();
         canvas.load(pages.get(pageIdx)); pageTv.setText((pageIdx+1)+" / "+pages.size());
         if(curBook!=null) prefs.edit().putInt("lastPage_"+curBook.getName(),pageIdx).apply(); }
     void gotoPage(int i){ if(i<0||i>=pages.size()||i==pageIdx) return;
-        canvas.flushSave(); pageIdx=i; loadPage(); }
+        saveViewport(); canvas.flushSave(); canvas.restoreState=null;
+        pageIdx=i; loadPage(); }
     void addPage(){ insertPageAfter(); }
     static int pageNum(File f){
         try{ return Integer.parseInt(baseOfStatic(f).substring(1)); }catch(Exception e){ return 0; }
@@ -4443,6 +4735,7 @@ public class MainActivity extends Activity {
                 if(fs!=null) for(File x:fs){
                     String nm=x.getName();
                     if(nm.equals(from+".dat")||nm.equals(from+".jpg")||nm.equals(from+".meta")
+                        ||nm.equals(from+".kw.txt")
                         ||nm.equals(from+".images")||nm.startsWith(from+"_img")){
                         x.renameTo(new File(book,to+nm.substring(from.length())));
                         if(nm.equals(from+".images")){
@@ -4594,10 +4887,12 @@ public class MainActivity extends Activity {
         final Runnable[] rebuild=new Runnable[1];
         rebuild[0]=new Runnable(){public void run(){
             grid.removeAllViews();
-            for(int r=0;r<3;r++){
+            for(int r=0;r<(PAPER_NAMES.length+2)/3;r++){
                 LinearLayout rowL=row();
                 for(int cix=0;cix<3;cix++){
                     final int pat=r*3+cix;
+                    if(pat>=PAPER_NAMES.length){ rowL.addView(new View(MainActivity.this),
+                        new LinearLayout.LayoutParams(0,1,1)); continue; }
                     LinearLayout cell=col();
                     final boolean sel=canvas.paper==pat;
                     GradientDrawable bg=round(0xFFFFFFFF,12);
@@ -4630,7 +4925,66 @@ public class MainActivity extends Activity {
             }
         }};
         rebuild[0].run();
-        panel.addView(grid);
+        ScrollView gsv=new ScrollView(this);
+        gsv.addView(grid);
+        panel.addView(gsv,new LinearLayout.LayoutParams(-1,dp(430)));
+        // custom templates + line colour
+        LinearLayout tplRow=row(); tplRow.setPadding(0,dp(10),0,0);
+        tplRow.addView(tv("自訂底紙範本",14,C("onSurfaceVariant"),true),lpw(1));
+        tplRow.addView(pillBtn("儲存做範本",C("secondaryContainer"),C("onSecondaryContainer"),
+            new View.OnClickListener(){public void onClick(View v){
+                final EditText et=new EditText(MainActivity.this);
+                et.setHint("範本名"); et.setTextColor(C("onSurface"));
+                new AlertDialog.Builder(MainActivity.this).setTitle("儲存做範本").setView(et)
+                    .setPositiveButton("儲存",new DialogInterface.OnClickListener(){
+                        public void onClick(DialogInterface d,int w){
+                            String nm=et.getText().toString().trim();
+                            if(nm.length()==0) nm=PAPER_NAMES[canvas.paper]+" "+canvas.lineH;
+                            savePaperTemplate(nm,canvas.paper,canvas.lineH,canvas.paperColor);
+                            toast("已儲存範本「"+nm+"」"); }})
+                    .setNegativeButton("取消",null).show();
+            }}));
+        panel.addView(tplRow);
+        HorizontalScrollView thsv=new HorizontalScrollView(this);
+        LinearLayout trow=row();
+        for(final String[] tp:paperTemplates()){
+            TextView ch=chip(tp[0],false,new View.OnClickListener(){public void onClick(View v){
+                try{ canvas.paper=Integer.parseInt(tp[1]);
+                    canvas.lineH=Integer.parseInt(tp[2]);
+                    canvas.paperColor=(int)Long.parseLong(tp[3],16);
+                }catch(Exception e){}
+                final File bk=curBook;
+                IO_EXEC.execute(new Runnable(){public void run(){
+                    savePaperSpec(bk,canvas.paper,canvas.lineH,canvas.paperColor);
+                    new File(bk,"thumb.jpg").delete();
+                    new File(bk,"thumb-dark.jpg").delete(); }});
+                canvas.fullRedraw(); rebuild[0].run();
+            }});
+            LinearLayout.LayoutParams chp=lp(-2,-2); chp.setMargins(0,dp(6),dp(8),0);
+            trow.addView(ch,chp);
+        }
+        thsv.addView(trow); panel.addView(thsv);
+        LinearLayout crow=row(); crow.setPadding(0,dp(10),0,0);
+        crow.addView(tv("底紙線色",14,C("onSurfaceVariant"),true),lpw(1));
+        final int[] pcols={0,0xFFB9CFE4,0xFF9DBE9C,0xFFE3B7B7,0xFFC9B8E3,0xFF8A8A8A};
+        for(final int pc:pcols){
+            View dot=new View(this);
+            GradientDrawable dg=round(pc==0?0xFFB9CFE4:pc,18);
+            if(canvas.paperColor==pc) dg.setStroke(dp(3),C("primary"));
+            dot.setBackground(dg); dot.setClickable(true);
+            dot.setOnClickListener(new View.OnClickListener(){public void onClick(View v){
+                canvas.paperColor=pc;
+                final File bk=curBook;
+                IO_EXEC.execute(new Runnable(){public void run(){
+                    savePaperSpec(bk,canvas.paper,canvas.lineH,pc);
+                    new File(bk,"thumb.jpg").delete();
+                    new File(bk,"thumb-dark.jpg").delete(); }});
+                canvas.fullRedraw(); rebuild[0].run();
+            }});
+            LinearLayout.LayoutParams dp2=lp(dp(36),dp(36)); dp2.setMargins(dp(6),0,0,0);
+            crow.addView(dot,dp2);
+        }
+        panel.addView(crow);
         LinearLayout srow=row(); srow.setPadding(0,dp(12),0,0);
         srow.addView(tv("線距",14,C("onSurfaceVariant"),true),lpw(1));
         final TextView lhTv=tv(""+canvas.lineH,14,C("onSurface"),true);
@@ -4764,6 +5118,11 @@ public class MainActivity extends Activity {
      *  disk after a flush; displayMode is a parameter, never mutated.
      *  Background thread + progress + cancel; temp file, cancel-safe. */
     void exportPdf(File out,final ProgressDialog pd,List<File> snapPages,int snapPaper) throws Exception{
+        exportPdf(out,pd,snapPages,snapPaper,0);
+    }
+    /** rasterDpi>0: force-rasterise every page at that dpi (Notion 5MB
+     *  auto-compress). Lower dpi = much smaller PDF, still readable. */
+    void exportPdf(File out,final ProgressDialog pd,List<File> snapPages,int snapPaper,int rasterDpi) throws Exception{
         File tmp=new File(out.getParent(),out.getName()+".tmp");
         PdfDocument doc=new PdfDocument();
         Paint ep=new Paint(Paint.ANTI_ALIAS_FLAG);
@@ -4782,9 +5141,10 @@ public class MainActivity extends Activity {
                 PdfDocument.Page pg=doc.startPage(info);
                 Canvas c=pg.getCanvas();
                 long totalPts=0; for(Stroke x:st) totalPts+=x.pts.size();
-                if(totalPts>25000||st.size()>800){
-                    // dense: raster at ~175 dpi of the point size
-                    int tw=Math.min(2600,Math.round(pt[0]*175f/72f));
+                if(rasterDpi>0||totalPts>25000||st.size()>800){
+                    // dense/compressed: raster at dpi of the point size
+                    int dpi=rasterDpi>0?rasterDpi:175;
+                    int tw=Math.max(200,Math.min(2600,Math.round(pt[0]*dpi/72f)));
                     Bitmap bm=canvas.renderBitmapScaled(pf,st,snapPaper,tw);
                     c.drawBitmap(bm,null,new Rect(0,0,pt[0],pt[1]),
                         canvas.filterPaint);
@@ -4958,7 +5318,7 @@ public class MainActivity extends Activity {
         List<PageImage> images=new ArrayList<PageImage>(), selImages=new ArrayList<PageImage>();
         List<float[]> lassoPts=null; boolean movingSel=false; float moveStartX,moveStartY,dragDX,dragDY;
         RectF selBounds=null;
-        int penType=PEN_BALL, color=0xFF111111, paper=1, lineH=56; float baseSize=4;
+        int penType=PEN_BALL, color=0xFF111111, paper=1, lineH=56, paperColor=0; float baseSize=4;
         Bitmap cache, hlCache; Canvas cacheCanvas, hlCanvas;
         Paint paint=new Paint(Paint.ANTI_ALIAS_FLAG);
         Paint shadowPaint=new Paint(Paint.ANTI_ALIAS_FLAG); Paint hlAlphaPaint=new Paint(); boolean displayMode=true;
@@ -5362,7 +5722,7 @@ public class MainActivity extends Activity {
             c.drawColor(dk?0xFF000000:0xFFFFFEF8);
             if(pap==0) return;
             Paint p=new Paint(); p.setStrokeWidth(Math.max(1.2f,lh/36f));
-            p.setColor(dk?0xFF45402F:0xFFB9CFE4);
+            p.setColor(dk?0xFF45402F:(paperColor!=0?paperColor:0xFFB9CFE4));
             Paint sec=new Paint(); sec.setStrokeWidth(p.getStrokeWidth());
             sec.setColor(dk?0xFF5A3436:0xFFE8B4B0); // secondary (margin line)
             if(pap==1||pap==4||pap==5){
@@ -5392,6 +5752,31 @@ public class MainActivity extends Activity {
                 for(int y=lh*5;y<bottom;y+=lh) c.drawLine(left,y,w-lh,y,p);
                 c.drawLine(left,lh*3,left,bottom,sec);          // cue column divider
                 c.drawLine(lh,bottom,w-lh,bottom,sec);          // summary divider
+            }else if(pap==9){ // small grid
+                int g=Math.max(14,lh/2);
+                for(int y=g;y<h;y+=g) c.drawLine(0,y,w,y,p);
+                for(int x=g;x<w;x+=g) c.drawLine(x,0,x,h,p);
+            }else if(pap==10){ // manuscript 原稿紙: cells + centre line
+                int cell=Math.max(28,lh);
+                for(int y=cell;y<h;y+=cell) c.drawLine(0,y,w,y,p);
+                for(int x=cell;x<w;x+=cell) c.drawLine(x,0,x,h,p);
+                c.drawLine(w/2f,0,w/2f,h,sec);
+            }else if(pap==11){ // day planner: hour rows + time gutter
+                for(int y=lh*2;y<h;y+=lh) c.drawLine(0,y,w,y,p);
+                c.drawLine(lh*2,0,lh*2,h,sec);
+                Paint tp=new Paint(); tp.setColor(p.getColor());
+                tp.setTextSize(Math.max(16,lh*0.42f));
+                for(int hr=6,y=lh*2;hr<=23&&y<h;hr++,y+=lh)
+                    c.drawText(String.format("%02d:00",hr),lh*0.25f,y-lh*0.25f,tp);
+            }else if(pap==12){ // checklist: checkbox + ruled line
+                for(int y=lh*2;y<h;y+=lh){
+                    float bs=lh*0.55f;
+                    c.drawRect(lh,y-bs,lh+bs,y,p);
+                    c.drawLine(lh*2,y,w-lh,y,p);
+                }
+            }else if(pap==13){ // two columns ruled
+                for(int y=lh*2;y<h;y+=lh) c.drawLine(0,y,w,y,p);
+                c.drawLine(w/2f,lh,w/2f,h,sec);
             }
         }
         float widthFor(Stroke s,float pressure,float segLen){
@@ -5739,7 +6124,35 @@ public class MainActivity extends Activity {
             int sy0=Math.max(0,clip.top-2);
             int sx1=Math.min(pageW,clip.right+2);
             int sy1=Math.min(pageH,clip.bottom+2);
-            if(sx1>sx0&&sy1>sy0&&cache!=null&&hlCache!=null){
+            // v4.6 crisp ink: settled view draws strokes as vectors at
+            // device resolution (cached paths, clip-culled) instead of
+            // upscaling the page-size bitmap cache, which blurred ink
+            // when zoomed. Bitmap cache still used while pinching/
+            // panning and on very dense pages for frame rate.
+            boolean vectorInk=!pinching&&!panning&&totalPoints()<=60000&&cache!=null;
+            if(sx1>sx0&&sy1>sy0&&vectorInk){
+                for(PageImage im:images){
+                    if(im.bmp!=null&&!im.bmp.isRecycled()
+                        &&im.x+im.w>=sx0&&im.x<=sx1&&im.y+im.h>=sy0&&im.y<=sy1)
+                        c.drawBitmap(im.bmp,null,new RectF(im.x,im.y,im.x+im.w,im.y+im.h),filterPaint);
+                }
+                boolean anyHl=false;
+                for(Stroke st:strokes){ if(st.tool==PEN_HL&&st!=cur){ st.ensureBBox();
+                    if(st.maxX>=sx0&&st.minX<=sx1&&st.maxY>=sy0&&st.minY<=sy1){ anyHl=true; break; } } }
+                if(anyHl){
+                    int sc2=c.saveLayerAlpha(sx0,sy0,sx1,sy1,96,Canvas.ALL_SAVE_FLAG);
+                    for(Stroke st:strokes){ if(st.tool!=PEN_HL||st==cur) continue; st.ensureBBox();
+                        if(st.maxX>=sx0&&st.minX<=sx1&&st.maxY>=sy0&&st.minY<=sy1) drawStroke(c,st); }
+                    c.restoreToCount(sc2);
+                }
+                for(Stroke st:strokes){ if(st.tool==PEN_HL||st==cur) continue; st.ensureBBox();
+                    if(st.maxX>=sx0&&st.minX<=sx1&&st.maxY>=sy0&&st.minY<=sy1) drawStroke(c,st); }
+                if(cur!=null&&cur.tool==PEN_HL&&hlOverlay!=null){
+                    Rect src=new Rect(sx0,sy0,sx1,sy1);
+                    hlAlphaPaint.setAlpha(96);
+                    c.drawBitmap(hlOverlay,src,new RectF(sx0,sy0,sx1,sy1),hlAlphaPaint);
+                }
+            }else if(sx1>sx0&&sy1>sy0&&cache!=null&&hlCache!=null){
                 Rect src=new Rect(sx0,sy0,sx1,sy1);
                 RectF dst=new RectF(sx0,sy0,sx1,sy1);
                 c.drawBitmap(cache,src,dst,filterPaint);
@@ -6270,6 +6683,11 @@ public class MainActivity extends Activity {
             im.bmp=bm; images.add(im); saveImages(); strokeGen++;
             selected.clear(); selImages.clear(); selImages.add(im); computeBounds();
             fullRedraw(); updateSelBar();
+            final File kwf=new File(pageFile.getParent(),baseOf(pageFile)+".kw.txt");
+            final String ft=t.replace("\n"," ");
+            IO_EXEC.execute(new Runnable(){public void run(){
+                String old=readText(kwf,"");
+                writeText(kwf,(old.length()>0?old+" ":"")+ft); }});
             toast("文字已放落，套索可以搬位／放大");
         }
         void snapShape(Stroke st){
@@ -6423,7 +6841,7 @@ public class MainActivity extends Activity {
                     int pi=activePointer>=0?e.findPointerIndex(activePointer):0;
                     if(pi<0) pi=0;
                     offX+=e.getX(pi)-lastX; offY+=e.getY(pi)-lastY;
-                    lastX=e.getX(pi); lastY=e.getY(pi); invalidate(); return true; }
+                    lastX=e.getX(pi); lastY=e.getY(pi); invalidate(); saveViewport(); return true; }
                 if(toolMode==2&&(lassoPts!=null||movingSel)){
                     int i2=e.findPointerIndex(activePointer); if(i2<0) i2=0;
                     float[] pp=toPage(e.getX(i2),e.getY(i2));
@@ -6479,6 +6897,7 @@ public class MainActivity extends Activity {
                 }
                 erasing=false; eraseSnapTaken=false;
                 panning=false; panStylus=false; lastDist=0; pinching=false; pinchId0=pinchId1=-1;
+                invalidate(); // settle: bitmap cache -> crisp vector ink
                 return true;
             }
             return true;

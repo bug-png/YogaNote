@@ -1,5 +1,8 @@
 # Changelog
 
+## 4.8
+- Notion uploads over the free-plan 5MB limit are handled automatically: the PDF is split into parts at full vector quality (no compression, no blur); only a single page that alone exceeds the limit is raster-compressed at high dpi
+
 ## 4.7
 - Search inside notes: per-page keywords (editor menu) + typed text auto-indexed; home search jumps to the matching page. Handwriting itself is not OCR-recognised (no offline model fits this app) — keywords are the bridge
 - More paper: small grid, manuscript, day planner, checklist, two columns; custom paper templates and line colours
