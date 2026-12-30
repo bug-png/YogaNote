@@ -1,7 +1,7 @@
 {
-  "versionCode": 32,
-  "versionName": "4.9",
+  "versionCode": 33,
+  "versionName": "5.0",
   "apk_b64_url": "https://raw.githubusercontent.com/bug-png/YogaNote/main/YogaNotes.apk.b64",
-  "sha256": "73dab3fe6c5756e52d30de65590874428aec601d28bfbea41669f85218e59d0d",
-  "notes": "Notion 超過免費版 5MB：唔拆份，成份 PDF 一份過壓縮到上限以下。先向量簡化保質，唔夠先逐級降 dpi。舊分拆檔會自動換走。筆記保留。"
+  "sha256": "e8bf0f41e0763c91a6ac82ab86c4c8456bd88d3e8a0f88cb4d3858a2bb308ec1",
+  "notes": "遮答案膠紙（輕撳顯示/遮返）、停筆變形（停半秒變直線/圓/矩形）、塗改擦除（快速來回塗擦走一筆，可復原；設定可熄）。壓縮只限 Notion 同步：平時匯出永遠唔壓縮；Notion 先出全質 PDF，超過 5MB 先成份壓到 4.5-4.9MB，唔拆份、唔整幼筆跡。筆記保留。"
 }
