@@ -66,8 +66,8 @@ public class MainActivity extends Activity {
     // (v4.2 bug: these were hardcoded 24/"4.1" while the manifest said
     // 25/"4.2", so the app installed fine but kept reporting 4.1 and
     // re-prompting for the same update forever.)
-    static int VERSION_CODE=30;
-    static String VERSION_NAME="4.8";
+    static int VERSION_CODE=32;
+    static String VERSION_NAME="4.9";
     void loadInstalledVersion(){
         try{
             android.content.pm.PackageInfo pi=getPackageManager()
@@ -636,6 +636,7 @@ public class MainActivity extends Activity {
         float minX=1e9f,minY=1e9f,maxX=-1e9f,maxY=-1e9f; boolean bboxOk=false;
         transient android.graphics.Path cachedPath=null; transient int cachedPts=-1;
         transient ArrayList<Long> times=null; // live-stroke sample times (not saved)
+        transient boolean noStream=false; // export-simplified: RDP already shaped it, no 2nd smoothing
         Stroke(int t,int c,float b){tool=t;color=c;base=b;}
         void touch(float x,float y){ if(x<minX)minX=x; if(y<minY)minY=y; if(x>maxX)maxX=x; if(y>maxY)maxY=y; bboxOk=true; }
         void ensureBBox(){ if(bboxOk) return; minX=minY=1e9f; maxX=maxY=-1e9f;
@@ -2411,7 +2412,7 @@ public class MainActivity extends Activity {
             if(c==404) return "搵唔到嗰個 database／行，可能未分享俾 integration，或者已被刪除。";
             if(c==429) return "Notion 限流，稍等一陣再試。";
             if(m!=null&&m.toLowerCase().contains("free plan"))
-                return "Notion 免費版上傳上限 5MB。YogaNotes 已自動壓縮／分拆，仍然失敗可能係單頁圖片太大，請再試一次。";
+                return "Notion 免費版上傳上限 5MB。YogaNotes 已將成份 PDF 壓縮到上限以下（唔拆份），仍然失敗請再試一次。";
             return "Notion 回覆錯誤（"+c+"）"+(m!=null&&m.length()>0?"："+m:"");
         }
         if(e instanceof java.net.UnknownHostException||e instanceof java.net.ConnectException
@@ -2646,7 +2647,7 @@ public class MainActivity extends Activity {
         card.addView(tv(has?("已儲存 token（••••）"
                 +(dbTitle.length()>0?"，database："+dbTitle:"")
                 +"。token 只存喺呢部機 app 私有空間，唔會顯示原文。")
-            :"貼上 YogaNotes integration 嘅 token，之後主頁「Notion 筆記」可以按科目下載 note，寫完同步返去對應科目。同步寫入要 integration 開 Update + Insert content。超過 Notion 免費版 5MB 會自動分拆成多份上傳（向量原樣、唔壓縮唔矇；單頁都超先至壓縮）。",
+            :"貼上 YogaNotes integration 嘅 token，之後主頁「Notion 筆記」可以按科目下載 note，寫完同步返去對應科目。同步寫入要 integration 開 Update + Insert content。超過 Notion 免費版 5MB 會將成份 PDF 壓縮到上限以下先上傳（唔拆份；先向量簡化保質，唔夠先逐級降低解像度）。",
             13,C("onSurfaceVariant"),false));
         final EditText et=new EditText(this); et.setSingleLine(true);
         et.setHint(has?"貼新 token 取代舊嘅":"ntn_… / secret_…");
@@ -2975,69 +2976,66 @@ public class MainActivity extends Activity {
         CanvasView keepCanvas=canvas;
         if(canvas==null){ canvas=new CanvasView(MainActivity.this);
             canvas.paper=snapPaper; }
-        // Notion free plan: 5MB/file. Auto-compress, then auto-split.
+        // Notion free plan: 5MB/file. NEVER split: the whole notebook
+        // goes up as ONE pdf, compressed under the limit. Quality
+        // ladder: (1) vector stroke simplification + background
+        // downscale (ink stays vector-sharp), (2) only if still over,
+        // rasterise the whole book at the highest dpi that fits.
         final long NOTION_LIMIT=4700000L; // safely under 5MB
         List<File> partFiles=new ArrayList<File>();
         List<String> partNames=new ArrayList<String>();
         try{
             exportPdf(pdf,pd,snapPages,snapPaper);
             if(exportCancel) throw new Exception("cancelled");
-            if(pdf.length()<=NOTION_LIMIT){
-                partFiles.add(pdf); partNames.add(fileName);
-            }else if(snapPages.size()==1){
-                // single page only: raster-compress, high dpi floor first
+            if(pdf.length()>NOTION_LIMIT){
                 if(pd!=null) progress(pd,prefix+"PDF "+fmtSize(pdf.length())
-                    +" 超過 Notion 5MB，自動壓縮緊（保質）…");
-                int[] dpis={200,175,150,130,110,90,72};
-                for(int dpi:dpis){
-                    exportPdf(pdf,pd,snapPages,snapPaper,dpi);
+                    +" 超過 Notion 5MB，成份壓縮緊（唔拆份、保質優先）…");
+                // (1) vector first: simplify strokes, shrink exam/photo
+                // backgrounds; ink remains vector so zoom stays sharp
+                float[][] vecSteps={{0.75f,1800},{1.25f,1500},{1.9f,1200},{2.75f,1000}};
+                for(float[] step:vecSteps){
+                    exportPdf(pdf,pd,snapPages,snapPaper,0,step[0],(int)step[1]);
                     if(exportCancel) throw new Exception("cancelled");
                     if(pdf.length()<=NOTION_LIMIT) break;
                 }
-                partFiles.add(pdf); partNames.add(fileName);
-            }else{
-                // Quality first: split pages, each part stays VECTOR
-                // (identical quality). Raster only if one page alone
-                // still exceeds the limit.
-                if(pd!=null) progress(pd,prefix+"PDF "+fmtSize(pdf.length())
-                    +" 超過 Notion 5MB，自動分拆上傳（唔壓縮、唔矇）…");
-                int start=0;
-                while(start<snapPages.size()){
-                    int end=snapPages.size();
-                    File probe=new File(dir,"probe.pdf");
-                    while(true){
-                        List<File> sub=new ArrayList<File>(
-                            snapPages.subList(start,end));
-                        exportPdf(probe,pd,sub,snapPaper); // vector
-                        if(exportCancel) throw new Exception("cancelled");
-                        if(probe.length()<=NOTION_LIMIT) break;
-                        if(end==start+1){
-                            int[] dpis={200,175,150,130,110,90,72};
-                            for(int dpi:dpis){
-                                exportPdf(probe,pd,sub,snapPaper,dpi);
-                                if(probe.length()<=NOTION_LIMIT) break;
-                            }
-                            break;
-                        }
-                        end=start+Math.max(1,(end-start)/2);
-                    }
-                    File part=new File(dir,"part"+(partFiles.size()+1)+".pdf");
-                    if(part.exists()) part.delete();
-                    if(!probe.renameTo(part)) throw new Exception("寫唔到分拆檔案");
-                    partFiles.add(part);
-                    start=end;
-                }
-                for(int k=0;k<partFiles.size();k++)
-                    partNames.add(base+"-YogaNotes-"+(k+1)+"of"+partFiles.size()+".pdf");
-                pdf.delete();
             }
+            if(pdf.length()>NOTION_LIMIT){
+                // (2) raster whole book, highest dpi that fits: probe
+                // 200dpi, then jump by sqrt(size ratio) instead of
+                // re-exporting every rung on the old tablet
+                int dpi=200;
+                exportPdf(pdf,pd,snapPages,snapPaper,dpi);
+                if(exportCancel) throw new Exception("cancelled");
+                for(int tries=0;pdf.length()>NOTION_LIMIT&&tries<6;tries++){
+                    double ratio=Math.sqrt((double)NOTION_LIMIT/pdf.length());
+                    int next=Math.max(30,(int)Math.floor(dpi*ratio*0.97));
+                    if(next>=dpi) next=dpi-10;
+                    dpi=next;
+                    if(pd!=null) progress(pd,prefix+"成份壓縮緊（"+dpi+"dpi，唔拆份）…");
+                    exportPdf(pdf,pd,snapPages,snapPaper,dpi);
+                    if(exportCancel) throw new Exception("cancelled");
+                }
+                // reclaim quality if the jump undershot a lot
+                if(pdf.length()<NOTION_LIMIT*0.55&&dpi<220){
+                    int up=Math.min(220,(int)Math.floor(dpi*
+                        Math.sqrt((double)NOTION_LIMIT/pdf.length())*0.95));
+                    if(up>dpi+10){
+                        File probe=new File(dir,"probe.pdf");
+                        exportPdf(probe,pd,snapPages,snapPaper,up);
+                        if(exportCancel) throw new Exception("cancelled");
+                        if(probe.length()<=NOTION_LIMIT){
+                            pdf.delete(); probe.renameTo(pdf);
+                        }else probe.delete();
+                    }
+                }
+            }
+            partFiles.add(pdf); partNames.add(fileName);
         }finally{ if(keepCanvas==null){ canvas.dispose(); canvas=null; } }
         if(exportCancel) throw new Exception("cancelled");
         JSONArray fileObjs=new JSONArray();
         for(int k=0;k<partFiles.size();k++){
             File pf2=partFiles.get(k); String fn=partNames.get(k);
-            if(pd!=null) progress(pd,prefix+"上傳緊去 Notion"
-                +(partFiles.size()>1?("（第 "+(k+1)+"/"+partFiles.size()+" 份，"):"（")
+            if(pd!=null) progress(pd,prefix+"上傳緊去 Notion（成份 "
                 +fmtSize(pf2.length())+"）…");
             String upId=notionUploadPdf(pf2,fn,pd);
             JSONObject fo=new JSONObject();
@@ -5123,6 +5121,13 @@ public class MainActivity extends Activity {
     /** rasterDpi>0: force-rasterise every page at that dpi (Notion 5MB
      *  auto-compress). Lower dpi = much smaller PDF, still readable. */
     void exportPdf(File out,final ProgressDialog pd,List<File> snapPages,int snapPaper,int rasterDpi) throws Exception{
+        exportPdf(out,pd,snapPages,snapPaper,rasterDpi,0,0);
+    }
+    /** simplifyEps>0: RDP-simplify stroke points (page px) for export
+     *  only -- stored ink untouched. bgMaxW>0: decode exam/photo
+     *  backgrounds downscaled to that width. Both shrink a VECTOR pdf
+     *  while ink stays sharp (Notion whole-file compression, v4.9). */
+    void exportPdf(File out,final ProgressDialog pd,List<File> snapPages,int snapPaper,int rasterDpi,float simplifyEps,int bgMaxW) throws Exception{
         File tmp=new File(out.getParent(),out.getName()+".tmp");
         PdfDocument doc=new PdfDocument();
         Paint ep=new Paint(Paint.ANTI_ALIAS_FLAG);
@@ -5137,13 +5142,15 @@ public class MainActivity extends Activity {
                 int[] sz=pageSize(pf);
                 int[] pt=exportPoints(pf,sz);
                 List<Stroke> st=canvas.readStrokes(pf);
+                if(simplifyEps>0) st=simplifyForExport(st,simplifyEps);
                 PdfDocument.PageInfo info=new PdfDocument.PageInfo.Builder(pt[0],pt[1],i+1).create();
                 PdfDocument.Page pg=doc.startPage(info);
                 Canvas c=pg.getCanvas();
                 long totalPts=0; for(Stroke x:st) totalPts+=x.pts.size();
-                if(rasterDpi>0||totalPts>25000||st.size()>800){
+                if(rasterDpi>0||(simplifyEps<=0&&(totalPts>25000||st.size()>800))
+                        ||totalPts>120000){
                     // dense/compressed: raster at dpi of the point size
-                    int dpi=rasterDpi>0?rasterDpi:175;
+                    int dpi=rasterDpi>0?rasterDpi:200;
                     int tw=Math.max(200,Math.min(2600,Math.round(pt[0]*dpi/72f)));
                     Bitmap bm=canvas.renderBitmapScaled(pf,st,snapPaper,tw);
                     c.drawBitmap(bm,null,new Rect(0,0,pt[0],pt[1]),
@@ -5156,13 +5163,22 @@ public class MainActivity extends Activity {
                 boolean drewBg=false;
                 if(bg!=null){ BitmapFactory.Options bo=new BitmapFactory.Options();
                     bo.inPreferredConfig=Bitmap.Config.RGB_565;
+                    if(bgMaxW>0){ bo.inJustDecodeBounds=true;
+                        BitmapFactory.decodeFile(bg.getAbsolutePath(),bo);
+                        bo.inJustDecodeBounds=false; bo.inSampleSize=1;
+                        while(bo.outWidth/bo.inSampleSize>bgMaxW*2) bo.inSampleSize*=2; }
                     Bitmap b=BitmapFactory.decodeFile(bg.getAbsolutePath(),bo);
                     if(b!=null){ c.drawBitmap(b,null,new Rect(0,0,sz[0],sz[1]),
                         canvas.filterPaint); b.recycle(); drewBg=true; } }
                 if(!drewBg) canvas.drawPaper(c,snapPaper,sz[0],sz[1],
                     paperSpec(pf.getParentFile())[1],false);
                 for(PageImage im:canvas.readImages(pf)){
-                    Bitmap b=BitmapFactory.decodeFile(new File(pf.getParent(),im.file).getAbsolutePath());
+                    BitmapFactory.Options io=new BitmapFactory.Options();
+                    if(bgMaxW>0){ io.inJustDecodeBounds=true;
+                        BitmapFactory.decodeFile(new File(pf.getParent(),im.file).getAbsolutePath(),io);
+                        io.inJustDecodeBounds=false; io.inSampleSize=1;
+                        while(io.outWidth/io.inSampleSize>bgMaxW) io.inSampleSize*=2; }
+                    Bitmap b=BitmapFactory.decodeFile(new File(pf.getParent(),im.file).getAbsolutePath(),io);
                     if(b!=null){ c.drawBitmap(b,null,new RectF(im.x,im.y,im.x+im.w,im.y+im.h),
                         canvas.filterPaint); b.recycle(); }
                 }
@@ -5187,6 +5203,53 @@ public class MainActivity extends Activity {
         }finally{ doc.close(); }
         if(exportCancel){ tmp.delete(); throw new Exception("cancelled"); }
         if(!tmp.renameTo(out)){ tmp.delete(); throw new Exception("寫唔到檔案（儲存空間不足？）"); }
+    }
+    /** Export-only stroke simplification (RDP, eps in page px).
+     *  Returns copies; stored strokes/points are never mutated. */
+    List<Stroke> simplifyForExport(List<Stroke> src,float eps){
+        List<Stroke> out=new ArrayList<Stroke>(src.size());
+        for(Stroke x:src){
+            int n=x.pts.size();
+            if(n<8){ out.add(x); continue; }
+            boolean[] keep=new boolean[n]; keep[0]=keep[n-1]=true;
+            simplifyRecExport(x.pts,0,n-1,eps,keep,0);
+            Stroke c=new Stroke(x.tool,x.color,x.base);
+            // densify RDP polyline (~6px steps, pressure lerped) so the
+            // outline renderer sees even spacing like real pen input;
+            // raw sparse points made thin/spiky outlines
+            float[] prev=null;
+            for(int i=0;i<n;i++) if(keep[i]){
+                float[] q=x.pts.get(i);
+                if(prev!=null){
+                    float d=(float)Math.hypot(q[0]-prev[0],q[1]-prev[1]);
+                    int steps=(int)(d/6f);
+                    for(int k=1;k<steps;k++){ float t=(float)k/steps;
+                        c.pts.add(new float[]{prev[0]+(q[0]-prev[0])*t,
+                            prev[1]+(q[1]-prev[1])*t,
+                            prev[2]+(q[2]-prev[2])*t}); }
+                }
+                c.pts.add(q); prev=q;
+            }
+            if(c.pts.size()<2){ out.add(x); continue; }
+            c.noStream=true; c.ensureBBox(); out.add(c);
+        }
+        return out;
+    }
+    void simplifyRecExport(List<float[]> pts,int a,int b,float eps,boolean[] keep,int depth){
+        if(b<=a+1||depth>48) return;
+        float[] A=pts.get(a), B=pts.get(b);
+        float dx=B[0]-A[0], dy=B[1]-A[1];
+        float len=(float)Math.sqrt(dx*dx+dy*dy);
+        float maxD=-1; int maxI=-1;
+        for(int i=a+1;i<b;i++){
+            float[] q=pts.get(i);
+            float d=len<0.001f?(float)Math.hypot(q[0]-A[0],q[1]-A[1])
+                :Math.abs(dy*q[0]-dx*q[1]+B[0]*A[1]-B[1]*A[0])/len;
+            if(d>maxD){ maxD=d; maxI=i; }
+        }
+        if(maxD>eps&&maxI>0){ keep[maxI]=true;
+            simplifyRecExport(pts,a,maxI,eps,keep,depth+1);
+            simplifyRecExport(pts,maxI,b,eps,keep,depth+1); }
     }
     /** Old bitmap export, kept for before/after timing harness only. */
     void exportPdfOldBitmap(File out) throws Exception{
@@ -5843,7 +5906,8 @@ public class MainActivity extends Activity {
             // kept every jitter/corner. Live tip is forced to raw point
             // below + prediction, so shape smoothing does not feel laggy.
             float stream;
-            if(feel==2) stream=s.tool==PEN_HL?0.85f:(s.tool==PEN_FOUNTAIN?0.42f:(s.tool==PEN_PENCIL?0.52f:0.48f));
+            if(s.noStream) stream=1.0f;
+            else             if(feel==2) stream=s.tool==PEN_HL?0.85f:(s.tool==PEN_FOUNTAIN?0.42f:(s.tool==PEN_PENCIL?0.52f:0.48f));
             else if(feel==1) stream=s.tool==PEN_HL?0.92f:(s.tool==PEN_FOUNTAIN?0.62f:(s.tool==PEN_PENCIL?0.72f:0.68f));
             else stream=s.tool==PEN_HL?0.95f:(s.tool==PEN_FOUNTAIN?0.55f:(s.tool==PEN_PENCIL?0.65f:0.60f));
             float[][] bufs=BUFS.get();

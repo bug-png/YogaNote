@@ -1,5 +1,8 @@
 # Changelog
 
+## 4.9
+- Notion uploads over the free-plan 5MB limit are no longer split: the whole notebook PDF is compressed under the limit as ONE file. Vector stroke simplification + background downscale first (ink stays sharp), raster dpi ladder only if still over; old split parts on the row are replaced
+
 ## 4.8
 - Notion uploads over the free-plan 5MB limit are handled automatically: the PDF is split into parts at full vector quality (no compression, no blur); only a single page that alone exceeds the limit is raster-compressed at high dpi
 
