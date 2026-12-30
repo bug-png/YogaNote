@@ -10,13 +10,13 @@
 
 YogaNotes 係細小、離線優先、內置 Notion 同步嘅手寫筆記 app——為第一代 Lenovo Yoga Book 而整，俾所有俾現代筆記 app 遺棄、但支筆仲好好用嘅平板。
 
-✨ **Notion 直傳** · 🪶 **約 180KB** · 📄 **真 A4** · 🌙 **試卷智能深色** · ✒️ **真壓感** · 🔌 **完全離線**
+✨ **Notion 直傳** · 🪶 **約 200KB** · 📄 **真 A4** · 🌙 **試卷智能深色** · ✒️ **真壓感** · 🔌 **完全離線**
 
 [![最新版本](https://img.shields.io/github/v/release/bug-png/YogaNote?label=latest&color=brightgreen)](https://github.com/bug-png/YogaNote/releases/latest)
 [![下載數](https://img.shields.io/github/downloads/bug-png/YogaNote/total?color=blue)](https://github.com/bug-png/YogaNote/releases)
 [![授權: MIT](https://img.shields.io/badge/license-MIT-yellow.svg)](LICENSE)
 [![Android 6.0+](https://img.shields.io/badge/Android-6.0%2B-3ddc84?logo=android&logoColor=white)](#安裝)
-[![APK 大細](https://img.shields.io/badge/APK-~180KB-orange)](#安裝)
+[![APK 大細](https://img.shields.io/badge/APK-~200KB-orange)](#安裝)
 [![純 Java](https://img.shields.io/badge/pure-Java%20%C2%B7%20zero%20dependencies-b07219)](#編譯)
 
 [安裝](#安裝) · [功能](#功能) · [點解要-yoganotes](#點解要-yoganotes) · [截圖](#截圖) · [常見問題](#常見問題) · [English](README.md) · [繁體中文（台灣）](README.zh-TW.md) · [简体中文](README.zh-CN.md)
@@ -33,7 +33,7 @@ YogaNotes 係細小、離線優先、內置 Notion 同步嘅手寫筆記 app—�
 
 YogaNotes 由零寫起，專為呢部機而做：
 
-- **APK 約 180KB，純 Java，零依賴。** 冇 Flutter 引擎，冇 web view，冇臃腫。
+- **APK 約 200KB，純 Java，零依賴。** 冇 Flutter 引擎，冇 web view，冇臃腫。
 - **寫滿成頁都順。** 增量渲染、背景儲存、筆跡用裝置解像度向量直畫，放大唔矇。
 - **真筆感。** 壓感筆跡用 perfect-freehand 式輪廓算法，喺真機上面調校。
 - **你嘅筆記，你嘅雲。** 可選 Notion 同步去你自己嘅 database；唔用就完全離線。
@@ -52,7 +52,7 @@ YogaNotes 由零寫起，專為呢部機而做：
 
 **🔗 Notion 內置，唔係外掛。** 寫完撳上傳就得：PDF 直接入你自己嘅 Notion database，自動對科目、加 `ENote` tag，主頁多選一次過上傳成批。Integration 只分享俾你揀嗰個 database，app 睇唔到你其他嘢。唔用 Notion 就完全離線。
 
-**🪶 細小，舊機都順。** 約 180KB 純 Java、零依賴、Android 6.0 起。寫滿成頁、背景儲存、向量筆跡，弱平板都唔 lag 唔熱。
+**🪶 細小，舊機都順。** 約 200KB 純 Java、零依賴、Android 6.0 起。寫滿成頁、背景儲存、向量筆跡，弱平板都唔 lag 唔熱。
 
 **📄 真紙張、真試卷。** 預設真 A4（另有 A5、Letter、自訂 mm）、14 種底紙、匯入 PDF/PNG 試卷加智能深色保留圖表、匯出跟真尺寸。
 
@@ -64,16 +64,17 @@ YogaNotes 由零寫起，專為呢部機而做：
 |---|---|
 | ✒️ **四支筆** | 鋼筆、原子筆、鉛筆、螢光筆，各自記住粗幼（真 mm）同顏色 |
 | 🎚️ **壓感** | 每支筆獨立壓感曲線，設定有筆壓測試 |
-| 🧽 **橡皮** | 整筆／局部，可揀「擦完自動返筆」 |
+| 🧽 **擦膠** | 整筆／局部，可揀「擦完自動返筆」 |
 | 🪢 **套索** | 搬／改色／複製／縮放／刪除，加圖形、圖片、文字框 |
 | 📄 **真紙張尺寸** | 預設 A4（另有 A4 橫向、A5、Letter、自訂 mm）；14 種底紙 |
-| 🔍 **記住放大** | 雙指縮放跟中點；每本每頁再入返去返之前大細同位置 |
+| 🔍 **記住放大** | 雙指縮放跟中點；每本每頁再入返，會去返之前嘅大細同位置 |
 | 📥 **試卷** | 匯入 PDF/PNG 喺上面寫，智能深色保留圖表顏色 |
 | 📤 **匯出** | PDF/PNG 跟真頁面尺寸（A4 = 595×842 pt） |
 | 🗂️ **整理** | 資料夾、搜尋、科目標籤、多選 |
 | 🔗 **Notion 同步** | 寫完直接上傳 PDF 去你 Notion database 對應科目，自動加 `ENote` tag；只存取你分享嗰個 database |
 | 🌙 **深色模式** | 黑紙白墨，主頁預覽都跟深色 |
 | 💾 **筆記安全** | 自動儲存、備份匯出／還原、升級前自動備份 |
+| 🩹 **溫習工具** | 遮答案膠紙（撳一下顯示）、停筆變形、劃線擦除（防誤判） |
 | 🔋 **弱硬件優先** | 背景 IO、省電模式、冇輪詢冇 wakelock |
 
 ## 截圖
@@ -92,7 +93,7 @@ YogaNotes 由零寫起，專為呢部機而做：
 
 | | YogaNotes | 大部份筆記 app |
 |---|---|---|
-| APK 大細 | 約 180KB | 往往 50–150MB |
+| APK 大細 | 約 200KB | 往往 50–150MB |
 | 技術 | 純 Java，零依賴 | 內置引擎／框架 |
 | 最低 Android | 6.0 | 新版往往 8.0 以上 |
 | 舊手寫平板 | 專為佢哋而整同調校 | 寫滿成頁容易 lag，或者裝唔到 |
@@ -106,7 +107,7 @@ YogaNotes 由零寫起，專為呢部機而做：
 
 寫完撳上傳，YogaNotes 匯出 PDF 入你 Notion database 對應科目，加 `ENote` tag。用你自己嘅 Notion internal integration，只分享俾你揀嗰個 database，app 永遠睇唔到你其他 workspace。主頁多選一次過上傳成批。
 
-### 保姆級教學：攞 Notion token（約 3 分鐘）
+### 手把手教學：攞 Notion token（約 3 分鐘）
 
 > ⚠️ **安全警告——開始之前睇清楚**
 > - Token 等於密碼。唔好貼去 GitHub Issues、截圖、聊天或者任何公開地方。萬一洩漏，即刻喺 Notion 刪咗個 integration，再整過新嘅。
@@ -136,7 +137,7 @@ YogaNotes 由零寫起，專為呢部機而做：
 |---|---|---|
 | 「搵唔到 database」 | 未將 database 分享俾 integration | 喺啱嗰個 database 重做第 5 步 |
 | 測試失敗／401／403 | Token 貼錯／唔完整，或者欠權限 | 重新複製 secret（第 4 步）；開齊 Read + Update + Insert（第 3 步） |
-| 大筆記上傳失敗 | Notion 免費版檔案上限（5MB） | 拆開筆記，或者一次匯出少啲頁 |
+| 大筆記上傳失敗 | Notion 免費版檔案上限（5MB） | 同步嗰陣 YogaNotes 會自動將成份 PDF 壓到 5MB 以下；普通匯出唔會壓縮 |
 | 入錯科目 | 由名／tag／資料夾分唔到科目 | 喺 YogaNotes 俾筆記設定科目 tag，再重新上傳 |
 
 官方參考：[Notion — Create an integration](https://developers.notion.com/docs/create-a-notion-integration) · [Notion — Add connections to pages](https://www.notion.so/help/add-and-manage-connections-with-the-api)
@@ -150,6 +151,8 @@ YogaNotes 由零寫起，專為呢部機而做：
 - [x] 更多底紙同自訂底紙
 - [x] 逐頁 Notion 重新同步
 - [x] 翻譯（英文、繁體中文（香港）、繁體中文（台灣）、简体中文）
+- [x] 遮答案膠紙／圖層、停筆變形、劃線擦除
+- [x] 同步 Notion 自動將成份 PDF 壓到 4.5–4.9MB（普通匯出唔壓縮）
 
 ### 未來願景
 
@@ -198,9 +201,8 @@ Bug 報告、裝置報告（「我部 Galaxy Note 10.1 行得好好！」）同 
 
 - 筆跡輪廓算法參考 [perfect-freehand](https://github.com/steveruizok/perfect-freehand)（MIT，© Steve Ruiz）
 - 介面受 [Saber](https://github.com/saber-notes/saber) 啟發，冇用 Saber 任何 code 或圖檔
-- 介面跟現代開源筆記 app 嘅熟悉慣例；冇用其他 app 任何 code 或圖檔
 - 同 Muse（小喜）一齊整，喺真第一代 Lenovo Yoga Book 上面測試
 
 ## 授權
 
-[MIT](LICENSE)——任用，保留版權聲明就得。
+[MIT](LICENSE)——可以自由使用，保留版權聲明就得。

@@ -10,13 +10,13 @@
 
 YogaNotes 是小巧、離線優先、內建 Notion 同步的手寫筆記 app——為第一代 Lenovo Yoga Book 而做，給所有被現代筆記 app 遺棄、但筆還很好用的平板。
 
-✨ **Notion 直傳** · 🪶 **約 180KB** · 📄 **真 A4** · 🌙 **考卷智慧深色** · ✒️ **真壓感** · 🔌 **完全離線**
+✨ **Notion 直傳** · 🪶 **約 200KB** · 📄 **真 A4** · 🌙 **考卷智慧深色** · ✒️ **真壓感** · 🔌 **完全離線**
 
 [![最新版本](https://img.shields.io/github/v/release/bug-png/YogaNote?label=latest&color=brightgreen)](https://github.com/bug-png/YogaNote/releases/latest)
 [![下載數](https://img.shields.io/github/downloads/bug-png/YogaNote/total?color=blue)](https://github.com/bug-png/YogaNote/releases)
 [![授權: MIT](https://img.shields.io/badge/license-MIT-yellow.svg)](LICENSE)
 [![Android 6.0+](https://img.shields.io/badge/Android-6.0%2B-3ddc84?logo=android&logoColor=white)](#安裝)
-[![APK 大小](https://img.shields.io/badge/APK-~180KB-orange)](#安裝)
+[![APK 大小](https://img.shields.io/badge/APK-~200KB-orange)](#安裝)
 [![純 Java](https://img.shields.io/badge/pure-Java%20%C2%B7%20zero%20dependencies-b07219)](#編譯)
 
 [安裝](#安裝) · [功能](#功能) · [為什麼要-yoganotes](#為什麼要-yoganotes) · [截圖](#截圖) · [常見問題](#常見問題) · [English](README.md) · [繁體中文（香港）](README.zh-HK.md) · [简体中文](README.zh-CN.md)
@@ -33,7 +33,7 @@ YogaNotes 是小巧、離線優先、內建 Notion 同步的手寫筆記 app—�
 
 YogaNotes 從零寫起，專為這台機器而做：
 
-- **APK 約 180KB，純 Java，零依賴。** 沒有 Flutter 引擎，沒有 web view，沒有臃腫。
+- **APK 約 200KB，純 Java，零依賴。** 沒有 Flutter 引擎，沒有 web view，沒有臃腫。
 - **寫滿整頁也順。** 增量渲染、背景儲存、筆跡以裝置解析度向量直繪，放大不糊。
 - **真筆感。** 壓感筆跡使用 perfect-freehand 式輪廓演算法，在真機上調校。
 - **你的筆記，你的雲端。** 可選 Notion 同步到你自己的 database；不用就完全離線。
@@ -52,7 +52,7 @@ YogaNotes 從零寫起，專為這台機器而做：
 
 **🔗 Notion 內建，不是外掛。** 寫完按上傳就好：PDF 直接進你自己的 Notion database，自動對科目、加 `ENote` tag，主頁多選一次上傳整批。Integration 只分享給你選的那個 database，app 看不到你其他東西。不用 Notion 就完全離線。
 
-**🪶 小巧，舊機也順。** 約 180KB 純 Java、零依賴、Android 6.0 起。寫滿整頁、背景儲存、向量筆跡，弱平板也不 lag 不熱。
+**🪶 小巧，舊機也順。** 約 200KB 純 Java、零依賴、Android 6.0 起。寫滿整頁、背景儲存、向量筆跡，弱平板也不 lag 不熱。
 
 **📄 真紙張、真考卷。** 預設真 A4（另有 A5、Letter、自訂 mm）、14 種底紙、匯入 PDF/PNG 考卷加智慧深色保留圖表、匯出跟真尺寸。
 
@@ -74,6 +74,7 @@ YogaNotes 從零寫起，專為這台機器而做：
 | 🔗 **Notion 同步** | 寫完直接上傳 PDF 到你的 Notion database 對應科目，自動加 `ENote` tag；只存取你分享的那個 database |
 | 🌙 **深色模式** | 黑紙白墨，主頁預覽也跟深色 |
 | 💾 **筆記安全** | 自動儲存、備份匯出／還原、升級前自動備份 |
+| 🩹 **複習工具** | 遮答案膠帶（點一下顯示）、停筆變形、劃線擦除（防誤判） |
 | 🔋 **弱硬體優先** | 背景 IO、省電模式、沒有輪詢沒有 wakelock |
 
 ## 截圖
@@ -92,7 +93,7 @@ YogaNotes 從零寫起，專為這台機器而做：
 
 | | YogaNotes | 大多數筆記 app |
 |---|---|---|
-| APK 大小 | 約 180KB | 往往 50–150MB |
+| APK 大小 | 約 200KB | 往往 50–150MB |
 | 技術 | 純 Java，零依賴 | 內建引擎／框架 |
 | 最低 Android | 6.0 | 新版往往 8.0 以上 |
 | 舊手寫平板 | 專為它們而做與調校 | 寫滿整頁容易 lag，或者裝不起來 |
@@ -106,7 +107,7 @@ YogaNotes 從零寫起，專為這台機器而做：
 
 寫完按上傳，YogaNotes 匯出 PDF 進你的 Notion database 對應科目，加 `ENote` tag。使用你自己的 Notion internal integration，只分享給你選的那個 database，app 永遠看不到你其他 workspace。主頁多選一次上傳整批。
 
-### 保姆級教學：取得 Notion token（約 3 分鐘）
+### 手把手教學：取得 Notion token（約 3 分鐘）
 
 > ⚠️ **安全警告——開始之前看清楚**
 > - Token 等於密碼。不要貼到 GitHub Issues、截圖、聊天或任何公開地方。萬一外洩，立刻在 Notion 刪除該 integration，再重新建立。
@@ -136,7 +137,7 @@ YogaNotes 從零寫起，專為這台機器而做：
 |---|---|---|
 | 「找不到 database」 | 未將 database 分享給 integration | 在正確的 database 重做第 5 步 |
 | 測試失敗／401／403 | Token 貼錯／不完整，或缺權限 | 重新複製 secret（第 4 步）；開啟 Read + Update + Insert（第 3 步） |
-| 大筆記上傳失敗 | Notion 免費版檔案上限（5MB） | 拆開筆記，或一次匯出少一點頁 |
+| 大筆記上傳失敗 | Notion 免費版檔案上限（5MB） | 同步時 YogaNotes 會自動把整份 PDF 壓到 5MB 以下；一般匯出不會壓縮 |
 | 進錯科目 | 由名稱／tag／資料夾分不出科目 | 在 YogaNotes 給筆記設定科目 tag，再重新上傳 |
 
 官方參考：[Notion — Create an integration](https://developers.notion.com/docs/create-a-notion-integration) · [Notion — Add connections to pages](https://www.notion.so/help/add-and-manage-connections-with-the-api)
@@ -150,6 +151,8 @@ YogaNotes 從零寫起，專為這台機器而做：
 - [x] 更多底紙與自訂底紙
 - [x] 逐頁 Notion 重新同步
 - [x] 翻譯（英文、繁體中文（香港）、繁體中文（台灣）、简体中文）
+- [x] 遮答案膠帶／圖層、停筆變形、劃線擦除
+- [x] 同步 Notion 自動把整份 PDF 壓到 4.5–4.9MB（一般匯出不壓縮）
 
 ### 未來願景
 
@@ -169,7 +172,7 @@ YogaNotes 從零寫起，專為這台機器而做：
 
 ## 常見問題
 
-**更新會不會不見筆記？** 不會，覆蓋升級保留，升級前還有自動備份。解除安裝就沒了，記得先匯出備份。
+**更新會不會不見筆記？** 不會，覆蓋升級保留，升級前還有自動備份。移除安裝就沒了，記得先匯出備份。
 
 **不用 Notion 可以嗎？** 可以，完全離線可用，Notion 只是可選。
 
@@ -198,9 +201,8 @@ Bug 報告、裝置報告（「我的 Galaxy Note 10.1 跑得很好！」）與 
 
 - 筆跡輪廓演算法參考 [perfect-freehand](https://github.com/steveruizok/perfect-freehand)（MIT，© Steve Ruiz）
 - 介面受 [Saber](https://github.com/saber-notes/saber) 啟發，沒有使用 Saber 任何 code 或圖檔
-- 介面跟現代開源筆記 app 的熟悉慣例；沒有使用其他 app 任何 code 或圖檔
 - 與 Muse（小喜）一起做，在真第一代 Lenovo Yoga Book 上測試
 
 ## 授權
 
-[MIT](LICENSE)——任用，保留版權聲明就好。
+[MIT](LICENSE)——可以自由使用，保留版權聲明就好。

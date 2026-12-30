@@ -10,13 +10,13 @@
 
 YogaNotes is a tiny, offline-first handwriting app with built-in Notion sync — built for the first-generation Lenovo Yoga Book and every stylus tablet modern note apps left behind.
 
-✨ **Notion direct** · 🪶 **~180 KB** · 📄 **True A4** · 🌙 **Smart-dark exam PDFs** · ✒️ **Real pressure** · 🔌 **Fully offline**
+✨ **Notion direct** · 🪶 **~200 KB** · 📄 **True A4** · 🌙 **Smart-dark exam PDFs** · ✒️ **Real pressure** · 🔌 **Fully offline**
 
 [![Latest release](https://img.shields.io/github/v/release/bug-png/YogaNote?label=latest&color=brightgreen)](https://github.com/bug-png/YogaNote/releases/latest)
 [![Downloads](https://img.shields.io/github/downloads/bug-png/YogaNote/total?color=blue)](https://github.com/bug-png/YogaNote/releases)
 [![License: MIT](https://img.shields.io/badge/license-MIT-yellow.svg)](LICENSE)
 [![Android 6.0+](https://img.shields.io/badge/Android-6.0%2B-3ddc84?logo=android&logoColor=white)](#download)
-[![APK size](https://img.shields.io/badge/APK-~180KB-orange)](#download)
+[![APK size](https://img.shields.io/badge/APK-~200KB-orange)](#download)
 [![Pure Java](https://img.shields.io/badge/pure-Java%20%C2%B7%20zero%20dependencies-b07219)](#build-from-source)
 
 [Download](#download) · [Features](#features) · [Why YogaNotes?](#why-yoganotes) · [Screenshots](#screenshots) · [FAQ](#faq) · [繁體中文（香港）](README.zh-HK.md) · [繁體中文（台灣）](README.zh-TW.md) · [简体中文](README.zh-CN.md)
@@ -33,7 +33,7 @@ Modern handwriting apps assume modern hardware. On a 2016 Yoga Book — Atom CPU
 
 YogaNotes was written from scratch for exactly that machine:
 
-- **~180 KB APK, pure Java, zero dependencies.** No Flutter engine, no web view, no bloat.
+- **~200 KB APK, pure Java, zero dependencies.** No Flutter engine, no web view, no bloat.
 - **Dense pages stay smooth.** Incremental rendering, background saving, vector ink drawn at device resolution.
 - **Real pen feel.** Pressure-sensitive strokes with a perfect-freehand-style outline algorithm, tuned on real hardware.
 - **Your notes, your cloud.** Optional Notion sync to *your own* database — or fully offline, forever.
@@ -56,7 +56,7 @@ Requires **Android 6.0+**. A stylus is recommended; finger input works too.
 Finish a note, tap upload, done. YogaNotes files the PDF into **your own** Notion database, auto-matched to the right subject and tagged `ENote`. Multi-select a whole batch on the home screen. Your integration is shared with only the one database you choose — the app never sees the rest of your workspace. No Notion? Everything works fully offline.
 
 ### 🪶 Tiny and smooth on old hardware
-~180 KB pure Java, zero dependencies, Android 6.0+. Dense pages, background saving, vector ink at device resolution — no lag, no heat, no bloat on weak tablets.
+~200 KB pure Java, zero dependencies, Android 6.0+. Dense pages, background saving, vector ink at device resolution — no lag, no heat, no bloat on weak tablets.
 
 ### 📄 Real paper, real exams
 True A4 by default (plus A5, Letter, custom mm), fourteen paper templates, PDF/PNG exam import with **smart dark mode** that keeps diagrams readable, and export at exact page size.
@@ -80,6 +80,7 @@ Per-pen pressure curves and mm-accurate widths, zoom that remembers where you le
 | 🔗 **Notion sync** | Upload finished notes as PDF straight into your Notion database, auto-matched by subject, tagged `ENote` |
 | 🌙 **Dark mode** | Black paper, inverted ink, dark home previews — easy on the eyes at night |
 | 💾 **Safe notes** | Auto-save, backup export/restore (`.yoganotes`), automatic backup before upgrades |
+| 🩹 **Study tools** | Masking tape to hide answers (tap to reveal), hold-to-snap shapes, scratch-to-erase with anti-misfire checks |
 | 🔋 **Weak-hardware first** | Background IO, power-saving mode, no polling, no wakelocks |
 
 ## Screenshots
@@ -98,7 +99,7 @@ Most modern note apps are excellent — on modern hardware. The difference is th
 
 | | YogaNotes | Most note apps |
 |---|---|---|
-| APK size | ~180 KB | Often 50–150 MB |
+| APK size | ~200 KB | Often 50–150 MB |
 | Tech | Pure Java, zero dependencies | Bundled engines / frameworks |
 | Minimum Android | 6.0 | Often 8.0+ in current versions |
 | Old stylus tablets | Built and tuned for them | Often lag on dense pages, or no longer install |
@@ -142,7 +143,7 @@ Write a note, tap upload — YogaNotes exports a PDF and files it into your Noti
 |---|---|---|
 | "Cannot find the database" | Database not shared with the integration | Redo step 5 on the correct database |
 | Test fails / 401 / 403 | Wrong or incomplete token, or missing permissions | Re-copy the secret (step 4); enable Read + Update + Insert (step 3) |
-| Upload fails on a large note | Notion free-plan file limit (5 MB) | Split the notebook or export fewer pages |
+| Upload fails on a large note | Notion free-plan file limit (5 MB) | YogaNotes compresses the whole PDF to under 5 MB automatically when syncing; normal export is never compressed |
 | Wrong subject filed | Subject not detectable from name/tag/folder | Set the subject tag on the note in YogaNotes, then re-upload |
 
 Official reference: [Notion — Create an integration](https://developers.notion.com/docs/create-a-notion-integration) · [Notion — Add connections to pages](https://www.notion.so/help/add-and-manage-connections-with-the-api)
@@ -156,6 +157,8 @@ Official reference: [Notion — Create an integration](https://developers.notion
 - [x] More paper templates and custom templates
 - [x] Page-level Notion re-sync
 - [x] Translations (English, 繁體中文（香港）, 繁體中文（台灣）, 简体中文)
+- [x] Masking tape / layers, hold-to-snap shapes, scratch-to-erase
+- [x] Notion sync auto-compresses the whole PDF to 4.5–4.9 MB (normal export stays uncompressed)
 
 ### Future vision
 
@@ -182,7 +185,7 @@ No. Notes live in the app's private storage and survive overwrite upgrades; the 
 Yes, completely. Notion sync is optional and uses your own token.
 
 **Why is the APK so small?**
-Pure Java, no bundled engines or libraries, hand-drawn vector icons. Small is a feature on old hardware.
+Pure Java, no bundled engines or libraries, vector icons drawn in code. Small is a feature on old hardware.
 
 **My pen has no pressure. Will it still work?**
 Yes — strokes fall back to velocity-based width. Settings includes a pen-pressure test so you can see what your pen reports.
@@ -209,9 +212,8 @@ Bug reports, device reports ("works great on my Galaxy Note 10.1!") and pull req
 
 - Stroke outline algorithm inspired by [perfect-freehand](https://github.com/steveruizok/perfect-freehand) (MIT, © Steve Ruiz)
 - Interface inspired by [Saber](https://github.com/saber-notes/saber); no Saber code or assets are used
-- Interface follows familiar conventions from modern open-source note apps; no other app's code or assets are used
 - Built with Muse (小喜), tested on a real first-generation Lenovo Yoga Book
 
-## Licence
+## License
 
 [MIT](LICENSE) — do what you like, keep the copyright notice.
