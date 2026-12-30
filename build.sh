@@ -17,7 +17,7 @@ $BT/zipalign -f 4 app/build/unsigned.apk app/build/aligned.apk
 if [ ! -f app/debug.keystore ]; then
   keytool -genkeypair -keystore app/debug.keystore -storepass android -keypass android -alias androiddebugkey -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=YogaNotes,O=Home,C=HK"
 fi
-$BT/apksigner sign --ks app/debug.keystore --ks-pass pass:android --key-pass pass:android --out YogaNotes-v4.9.apk app/build/aligned.apk
-$BT/apksigner verify --print-certs YogaNotes-v4.9.apk | head -3
-$BT/aapt dump badging YogaNotes-v4.9.apk | head -8
-ls -lh YogaNotes-v4.9.apk
+$BT/apksigner sign --ks app/debug.keystore --ks-pass pass:android --key-pass pass:android --out YogaNotes-v5.0.apk app/build/aligned.apk
+$BT/apksigner verify --print-certs YogaNotes-v5.0.apk | head -3
+$BT/aapt dump badging YogaNotes-v5.0.apk | head -8
+ls -lh YogaNotes-v5.0.apk

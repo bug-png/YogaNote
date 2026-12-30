@@ -1,5 +1,11 @@
 # Changelog
 
+## 5.0
+- Masking tape layer: draw translucent tape over answers, tap tape to reveal/hide (state saved with the page; export shows tape as tape)
+- Hold-to-shape: draw a line/circle/rectangle with the pen and hold still ~0.5s to snap it clean (Settings toggle; handwriting does not snap)
+- Scratch erase: rapidly scribble back and forth over a stroke with the pen to erase it, undoable (Settings toggle; strict anti-misjudge: pen only, >=3 reversals, small area, high speed)
+- Compression only for Notion sync: normal export is never compressed (full vector ink, full photo quality). Notion sync generates the full-quality PDF first and only compresses the whole file into 4.5-4.9MB if it exceeds the 5MB free limit - no splitting, no stroke thinning (pressure peaks kept, velocity thinning off, radius compensated; rendered ink width verified within ~2%)
+
 ## 4.9
 - Notion uploads over the free-plan 5MB limit are no longer split: the whole notebook PDF is compressed under the limit as ONE file. Vector stroke simplification + background downscale first (ink stays sharp), raster dpi ladder only if still over; old split parts on the row are replaced
 

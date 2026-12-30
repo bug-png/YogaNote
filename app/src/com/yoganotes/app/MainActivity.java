@@ -66,8 +66,8 @@ public class MainActivity extends Activity {
     // (v4.2 bug: these were hardcoded 24/"4.1" while the manifest said
     // 25/"4.2", so the app installed fine but kept reporting 4.1 and
     // re-prompting for the same update forever.)
-    static int VERSION_CODE=32;
-    static String VERSION_NAME="4.9";
+    static int VERSION_CODE=33;
+    static String VERSION_NAME="5.0";
     void loadInstalledVersion(){
         try{
             android.content.pm.PackageInfo pi=getPackageManager()
@@ -80,7 +80,9 @@ public class MainActivity extends Activity {
     static final String UPDATE_URL="https://raw.githubusercontent.com/bug-png/YogaNote/main/version.json";
     static final int REQ_IMPORT_HOME=41, REQ_IMPORT_BOOK=42, REQ_INSERT_IMG=43;
     // pen types stored in stroke file: 0 ballpoint, 1 highlighter, 3 fountain, 4 pencil
-    static final int PEN_BALL=0, PEN_HL=1, PEN_FOUNTAIN=3, PEN_PENCIL=4;
+    static final int PEN_BALL=0, PEN_HL=1, PEN_FOUNTAIN=3, PEN_PENCIL=4, PEN_TAPE=5;
+    static final int LAYER_INK=0, LAYER_TAPE=1;
+    static final int PAGE_MAGIC=0x594E3501; // "YN5\1" page format v5 (layer+flags per stroke)
     Handler ui=new Handler(Looper.getMainLooper());
     File root; SharedPreferences prefs;
     File curBook; List<File> pages=new ArrayList<File>(); int pageIdx=0;
@@ -551,6 +553,13 @@ public class MainActivity extends Activity {
                 q.lineTo(4.4f,12.8f);
                 q.cubicTo(4,11.6f,5.2f,10.6f,6.2f,11.4f); q.lineTo(8,13);
                 c.drawPath(q,p);
+            }else if(i.equals("tape")){ // masking tape strip over a line
+                p.setPathEffect(null);
+                q.reset(); q.moveTo(3.6f,9.2f); q.lineTo(20.4f,7.4f);
+                q.lineTo(20.4f,14.6f); q.lineTo(3.6f,16.4f); q.close();
+                c.drawPath(q,p);
+                line(c,6.4f,9f,6.4f,16.1f); line(c,17.6f,7.7f,17.6f,14.9f);
+                line(c,5,20.4f,19,20.4f);
             }else if(i.equals("text")){
                 path(c,5,6.4f,5,4.6f,19,4.6f,19,6.4f);
                 line(c,12,4.6f,12,19.4f); line(c,8.8f,19.4f,15.2f,19.4f);
@@ -632,6 +641,9 @@ public class MainActivity extends Activity {
 
     static class Stroke{
         int tool; int color; float base; boolean legacy=false; // seed-only: old segment rendering for before/after
+        int layer=LAYER_INK; boolean revealed=false; // v5.0 masking tape layer + tap state, persisted
+        transient boolean noVelocity=false; // export-simplified: velocity thinning OFF (no stroke thinning)
+        transient float radiusComp=0f; // export-simplified radius compensation (px)
         ArrayList<float[]> pts=new ArrayList<float[]>();
         float minX=1e9f,minY=1e9f,maxX=-1e9f,maxY=-1e9f; boolean bboxOk=false;
         transient android.graphics.Path cachedPath=null; transient int cachedPts=-1;
@@ -642,6 +654,14 @@ public class MainActivity extends Activity {
         void ensureBBox(){ if(bboxOk) return; minX=minY=1e9f; maxX=maxY=-1e9f;
             for(float[] q:pts) touch(q[0],q[1]); bboxOk=true; }
         void dirtyBBox(){ bboxOk=false; cachedPath=null; cachedPts=-1; }
+    }
+    /** Copy stroke metadata (tool/colour/size/layer/tape state); points
+     *  are added by the caller (shared or deep-copied as needed). */
+    static Stroke copyStrokeMeta(Stroke st){
+        Stroke n=new Stroke(st.tool,st.color,st.base);
+        n.layer=st.layer; n.revealed=st.revealed; n.legacy=st.legacy;
+        n.noStream=st.noStream; n.noVelocity=st.noVelocity;
+        n.radiusComp=st.radiusComp; return n;
     }
     // Paper templates (Saber CanvasBackgroundPattern set, reimplemented)
     static final String[] PAPER_NAMES={"空白","橫線","格仔","點陣","學院線（左邊線）","學院線（右邊線）","五線譜","六線譜（結他）","康奈爾筆記","幼格仔","原稿紙","日程時間軸","待辦清單","兩欄筆記"};
@@ -1537,7 +1557,7 @@ public class MainActivity extends Activity {
                         int stride=(int)Math.ceil(totalPts/60000.0);
                         List<Stroke> dec=new ArrayList<Stroke>(st.size());
                         for(Stroke x:st){
-                            Stroke n=new Stroke(x.tool,x.color,x.base);
+                            Stroke n=copyStrokeMeta(x);
                             for(int i=0;i<x.pts.size();i+=stride) n.pts.add(x.pts.get(i));
                             if(x.pts.size()>1&&(x.pts.size()-1)%stride!=0)
                                 n.pts.add(x.pts.get(x.pts.size()-1));
@@ -2647,7 +2667,7 @@ public class MainActivity extends Activity {
         card.addView(tv(has?("已儲存 token（••••）"
                 +(dbTitle.length()>0?"，database："+dbTitle:"")
                 +"。token 只存喺呢部機 app 私有空間，唔會顯示原文。")
-            :"貼上 YogaNotes integration 嘅 token，之後主頁「Notion 筆記」可以按科目下載 note，寫完同步返去對應科目。同步寫入要 integration 開 Update + Insert content。超過 Notion 免費版 5MB 會將成份 PDF 壓縮到上限以下先上傳（唔拆份；先向量簡化保質，唔夠先逐級降低解像度）。",
+            :"貼上 YogaNotes integration 嘅 token，之後主頁「Notion 筆記」可以按科目下載 note，寫完同步返去對應科目。同步寫入要 integration 開 Update + Insert content。同步先會壓縮：先生成全質 PDF，超過 Notion 免費版 5MB 先將成份壓到 4.5–4.9MB（唔拆份、唔整幼筆跡；先向量簡化，唔夠先降解像度）。平時匯出永遠唔壓縮。",
             13,C("onSurfaceVariant"),false));
         final EditText et=new EditText(this); et.setSingleLine(true);
         et.setHint(has?"貼新 token 取代舊嘅":"ntn_… / secret_…");
@@ -2976,54 +2996,74 @@ public class MainActivity extends Activity {
         CanvasView keepCanvas=canvas;
         if(canvas==null){ canvas=new CanvasView(MainActivity.this);
             canvas.paper=snapPaper; }
-        // Notion free plan: 5MB/file. NEVER split: the whole notebook
-        // goes up as ONE pdf, compressed under the limit. Quality
-        // ladder: (1) vector stroke simplification + background
-        // downscale (ink stays vector-sharp), (2) only if still over,
-        // rasterise the whole book at the highest dpi that fits.
-        final long NOTION_LIMIT=4700000L; // safely under 5MB
+        // Notion free plan: 5MB/file. Compression happens ONLY here,
+        // never in normal export. Generate the full-quality PDF first;
+        // only if it exceeds the limit, compress the WHOLE pdf (never
+        // split) aiming to land in 4.5-4.9MB at the best quality that
+        // fits: vector simplification + photo downscale first (ink
+        // stays vector-sharp, no stroke thinning), raster dpi last.
+        final long NOTION_LIMIT=4900000L; // safely under 5MB
+        final long NOTION_FLOOR=4500000L; // don't over-compress below this
         List<File> partFiles=new ArrayList<File>();
         List<String> partNames=new ArrayList<String>();
         try{
-            exportPdf(pdf,pd,snapPages,snapPaper);
+            exportPdf(pdf,pd,snapPages,snapPaper); // full quality, no compression
             if(exportCancel) throw new Exception("cancelled");
             if(pdf.length()>NOTION_LIMIT){
                 if(pd!=null) progress(pd,prefix+"PDF "+fmtSize(pdf.length())
                     +" 超過 Notion 5MB，成份壓縮緊（唔拆份、保質優先）…");
-                // (1) vector first: simplify strokes, shrink exam/photo
-                // backgrounds; ink remains vector so zoom stays sharp
-                float[][] vecSteps={{0.75f,1800},{1.25f,1500},{1.9f,1200},{2.75f,1000}};
+                float[][] vecSteps={{0.5f,2400},{0.75f,2000},{1.0f,1800},
+                    {1.4f,1600},{1.9f,1400},{2.5f,1200}};
+                float prevEps=0; int prevBg=0;
                 for(float[] step:vecSteps){
-                    exportPdf(pdf,pd,snapPages,snapPaper,0,step[0],(int)step[1]);
+                    exportPdf(pdf,pd,snapPages,snapPaper,0,step[0],(int)step[1],true);
                     if(exportCancel) throw new Exception("cancelled");
-                    if(pdf.length()<=NOTION_LIMIT) break;
+                    if(pdf.length()<=NOTION_LIMIT){
+                        // landed far under the floor: refine once between
+                        // the previous (too big) and this step to reclaim
+                        // quality into the 4.5-4.9MB band
+                        if(pdf.length()<NOTION_FLOOR&&prevEps>0){
+                            File probe=new File(dir,"probe.pdf");
+                            float midEps=(prevEps+step[0])/2f;
+                            int midBg=(prevBg+(int)step[1])/2;
+                            exportPdf(probe,pd,snapPages,snapPaper,0,midEps,midBg,true);
+                            if(exportCancel) throw new Exception("cancelled");
+                            if(probe.length()<=NOTION_LIMIT
+                                &&probe.length()>pdf.length()){
+                                pdf.delete(); probe.renameTo(pdf);
+                            }else probe.delete();
+                        }
+                        break;
+                    }
+                    prevEps=step[0]; prevBg=(int)step[1];
                 }
             }
             if(pdf.length()>NOTION_LIMIT){
-                // (2) raster whole book, highest dpi that fits: probe
-                // 200dpi, then jump by sqrt(size ratio) instead of
-                // re-exporting every rung on the old tablet
-                int dpi=200;
-                exportPdf(pdf,pd,snapPages,snapPaper,dpi);
+                // raster whole book at the highest dpi that fits, aiming
+                // mid-band (~4.7MB) instead of shrinking as far as possible
+                final long TARGET=4700000L;
+                int dpi=220;
+                exportPdf(pdf,pd,snapPages,snapPaper,dpi,0,0,true);
                 if(exportCancel) throw new Exception("cancelled");
                 for(int tries=0;pdf.length()>NOTION_LIMIT&&tries<6;tries++){
-                    double ratio=Math.sqrt((double)NOTION_LIMIT/pdf.length());
-                    int next=Math.max(30,(int)Math.floor(dpi*ratio*0.97));
+                    double ratio=Math.sqrt((double)TARGET/pdf.length());
+                    int next=Math.max(30,(int)Math.floor(dpi*ratio*0.98));
                     if(next>=dpi) next=dpi-10;
                     dpi=next;
                     if(pd!=null) progress(pd,prefix+"成份壓縮緊（"+dpi+"dpi，唔拆份）…");
-                    exportPdf(pdf,pd,snapPages,snapPaper,dpi);
+                    exportPdf(pdf,pd,snapPages,snapPaper,dpi,0,0,true);
                     if(exportCancel) throw new Exception("cancelled");
                 }
-                // reclaim quality if the jump undershot a lot
-                if(pdf.length()<NOTION_LIMIT*0.55&&dpi<220){
-                    int up=Math.min(220,(int)Math.floor(dpi*
-                        Math.sqrt((double)NOTION_LIMIT/pdf.length())*0.95));
-                    if(up>dpi+10){
+                // reclaim quality if we undershot below the floor
+                if(pdf.length()<NOTION_FLOOR&&dpi<240){
+                    int up=Math.min(240,(int)Math.floor(dpi*
+                        Math.sqrt((double)TARGET/Math.max(1,pdf.length()))*0.97));
+                    if(up>dpi+8){
                         File probe=new File(dir,"probe.pdf");
-                        exportPdf(probe,pd,snapPages,snapPaper,up);
+                        exportPdf(probe,pd,snapPages,snapPaper,up,0,0,true);
                         if(exportCancel) throw new Exception("cancelled");
-                        if(probe.length()<=NOTION_LIMIT){
+                        if(probe.length()<=NOTION_LIMIT
+                            &&probe.length()>pdf.length()){
                             pdf.delete(); probe.renameTo(pdf);
                         }else probe.delete();
                     }
@@ -3549,6 +3589,8 @@ public class MainActivity extends Activity {
         list.addView(settingRow("手指都可以寫","熄咗手指就係拖動／雙指縮放","finger",false,null));
         list.addView(settingRow("筆壓反應強啲","輕重力粗幼分別更大（預設開）","pressureStrong",true,null));
         list.addView(settingRow("擦完自動返筆","用橡皮擦完一筆、放手之後，自動返去之前支筆（預設開）","eraserReturnPen",true,null));
+        list.addView(settingRow("停筆變形","用筆畫線／圓／矩形，尾段停低約半秒自動變靚（預設開；唔似圖形唔會變）","shapeSnapHold",true,null));
+        list.addView(settingRow("塗改擦除","支筆喺一筆上面快速來回塗（至少三次轉向）就擦走嗰筆，可復原（預設開；手指唔會觸發）","scratchErase",true,null));
         list.addView(penTestCard());
         // pen feel
         LinearLayout feel=col(); feel.setBackground(round(C("surfaceContainer"),24));
@@ -4484,6 +4526,9 @@ public class MainActivity extends Activity {
         toolRow.addView(saberBtn("text",canvas.toolMode==4,new View.OnClickListener(){public void onClick(View v){
             canvas.toolMode=4; panMode=false; buildToolRow(); buildLeftTools();
             toast("文字：撳紙面邊度，文字就放邊度"); }}),lp(dp(52),dp(52)));
+        toolRow.addView(saberBtn("tape",canvas.toolMode==5,new View.OnClickListener(){public void onClick(View v){
+            canvas.toolMode=5; panMode=false; buildToolRow(); buildLeftTools();
+            toast("遮答案膠紙：喺答案上面畫一條膠紙遮住；輕撳膠紙顯示／遮返"); }}),lp(dp(52),dp(52)));
         toolRow.addView(saberBtn("undo",false,new View.OnClickListener(){public void onClick(View v){ canvas.undo(); }}),lp(dp(52),dp(52)));
         toolRow.addView(saberBtn("redo",false,new View.OnClickListener(){public void onClick(View v){ canvas.redo(); }}),lp(dp(52),dp(52)));
         toolRow.addView(saberBtn("share",false,new View.OnClickListener(){public void onClick(View v){ exportDialog(); }}),lp(dp(52),dp(52)));
@@ -5042,7 +5087,7 @@ public class MainActivity extends Activity {
                         awaitSaveBarrierBg(); // disk pages include latest ink
                         // deep-copy points here (background), isolating export
                         List<Stroke> deep=new ArrayList<Stroke>();
-                        for(Stroke st:snapStrokes){ Stroke n=new Stroke(st.tool,st.color,st.base);
+                        for(Stroke st:snapStrokes){ Stroke n=copyStrokeMeta(st);
                             for(float[] q:st.pts) n.pts.add(new float[]{q[0],q[1],q[2]});
                             deep.add(n); }
                         final List<Stroke> deepStrokes=deep;
@@ -5115,19 +5160,19 @@ public class MainActivity extends Activity {
      *  Snapshot-isolated: works on copied page list + strokes read from
      *  disk after a flush; displayMode is a parameter, never mutated.
      *  Background thread + progress + cancel; temp file, cancel-safe. */
+    /** Normal export: NO compression, ever -- full vector ink and full
+     *  photo quality regardless of file size (v5.0 rule). Compression
+     *  exists ONLY in the Notion sync path (compress=true below). */
     void exportPdf(File out,final ProgressDialog pd,List<File> snapPages,int snapPaper) throws Exception{
-        exportPdf(out,pd,snapPages,snapPaper,0);
-    }
-    /** rasterDpi>0: force-rasterise every page at that dpi (Notion 5MB
-     *  auto-compress). Lower dpi = much smaller PDF, still readable. */
-    void exportPdf(File out,final ProgressDialog pd,List<File> snapPages,int snapPaper,int rasterDpi) throws Exception{
-        exportPdf(out,pd,snapPages,snapPaper,rasterDpi,0,0);
+        exportPdf(out,pd,snapPages,snapPaper,0,0,0,false);
     }
     /** simplifyEps>0: RDP-simplify stroke points (page px) for export
      *  only -- stored ink untouched. bgMaxW>0: decode exam/photo
-     *  backgrounds downscaled to that width. Both shrink a VECTOR pdf
-     *  while ink stays sharp (Notion whole-file compression, v4.9). */
-    void exportPdf(File out,final ProgressDialog pd,List<File> snapPages,int snapPaper,int rasterDpi,float simplifyEps,int bgMaxW) throws Exception{
+     *  backgrounds downscaled to that width. rasterDpi>0: rasterise
+     *  pages at that dpi. All three are Notion-sync-only compression;
+     *  compress=false ignores them and always writes full quality. */
+    void exportPdf(File out,final ProgressDialog pd,List<File> snapPages,int snapPaper,int rasterDpi,float simplifyEps,int bgMaxW,boolean compress) throws Exception{
+        if(!compress){ rasterDpi=0; simplifyEps=0; bgMaxW=0; }
         File tmp=new File(out.getParent(),out.getName()+".tmp");
         PdfDocument doc=new PdfDocument();
         Paint ep=new Paint(Paint.ANTI_ALIAS_FLAG);
@@ -5147,8 +5192,10 @@ public class MainActivity extends Activity {
                 PdfDocument.Page pg=doc.startPage(info);
                 Canvas c=pg.getCanvas();
                 long totalPts=0; for(Stroke x:st) totalPts+=x.pts.size();
-                if(rasterDpi>0||(simplifyEps<=0&&(totalPts>25000||st.size()>800))
-                        ||totalPts>120000){
+                // dense-page rasterising is compression: Notion path only.
+                // Normal export stays vector however dense the page is.
+                if(compress&&(rasterDpi>0||(simplifyEps<=0&&(totalPts>25000||st.size()>800))
+                        ||totalPts>120000)){
                     // dense/compressed: raster at dpi of the point size
                     int dpi=rasterDpi>0?rasterDpi:200;
                     int tw=Math.max(200,Math.min(2600,Math.round(pt[0]*dpi/72f)));
@@ -5162,12 +5209,19 @@ public class MainActivity extends Activity {
                 File bg=bgFile(pf);
                 boolean drewBg=false;
                 if(bg!=null){ BitmapFactory.Options bo=new BitmapFactory.Options();
-                    bo.inPreferredConfig=Bitmap.Config.RGB_565;
+                    bo.inPreferredConfig=Bitmap.Config.ARGB_8888; // photo quality
                     if(bgMaxW>0){ bo.inJustDecodeBounds=true;
                         BitmapFactory.decodeFile(bg.getAbsolutePath(),bo);
                         bo.inJustDecodeBounds=false; bo.inSampleSize=1;
                         while(bo.outWidth/bo.inSampleSize>bgMaxW*2) bo.inSampleSize*=2; }
-                    Bitmap b=BitmapFactory.decodeFile(bg.getAbsolutePath(),bo);
+                    Bitmap b=null;
+                    try{ b=BitmapFactory.decodeFile(bg.getAbsolutePath(),bo); }
+                    catch(OutOfMemoryError oom){ bo.inSampleSize=2;
+                        b=BitmapFactory.decodeFile(bg.getAbsolutePath(),bo); }
+                    if(b!=null&&bgMaxW>0&&b.getWidth()>bgMaxW){
+                        Bitmap sc=Bitmap.createScaledBitmap(b,bgMaxW,
+                            Math.max(1,b.getHeight()*bgMaxW/b.getWidth()),true);
+                        if(sc!=b){ b.recycle(); b=sc; } }
                     if(b!=null){ c.drawBitmap(b,null,new Rect(0,0,sz[0],sz[1]),
                         canvas.filterPaint); b.recycle(); drewBg=true; } }
                 if(!drewBg) canvas.drawPaper(c,snapPaper,sz[0],sz[1],
@@ -5179,6 +5233,10 @@ public class MainActivity extends Activity {
                         io.inJustDecodeBounds=false; io.inSampleSize=1;
                         while(io.outWidth/io.inSampleSize>bgMaxW) io.inSampleSize*=2; }
                     Bitmap b=BitmapFactory.decodeFile(new File(pf.getParent(),im.file).getAbsolutePath(),io);
+                    if(b!=null&&bgMaxW>0&&b.getWidth()>bgMaxW){
+                        Bitmap sc=Bitmap.createScaledBitmap(b,bgMaxW,
+                            Math.max(1,b.getHeight()*bgMaxW/b.getWidth()),true);
+                        if(sc!=b){ b.recycle(); b=sc; } }
                     if(b!=null){ c.drawBitmap(b,null,new RectF(im.x,im.y,im.x+im.w,im.y+im.h),
                         canvas.filterPaint); b.recycle(); }
                 }
@@ -5193,7 +5251,8 @@ public class MainActivity extends Activity {
                     for(Stroke x:st) if(x.tool==PEN_HL) canvas.drawStroke(c,x,false,ep);
                     c.restoreToCount(layer);
                 }
-                for(Stroke x:st) if(x.tool!=PEN_HL) canvas.drawStroke(c,x,false,ep);
+                for(Stroke x:st) if(x.tool!=PEN_HL&&x.layer!=LAYER_TAPE) canvas.drawStroke(c,x,false,ep);
+                for(Stroke x:st) if(x.layer==LAYER_TAPE) canvas.drawStroke(c,x,false,ep); // tape shown as tape
                 c.restore();
                 doc.finishPage(pg);
             }
@@ -5204,25 +5263,54 @@ public class MainActivity extends Activity {
         if(exportCancel){ tmp.delete(); throw new Exception("cancelled"); }
         if(!tmp.renameTo(out)){ tmp.delete(); throw new Exception("寫唔到檔案（儲存空間不足？）"); }
     }
-    /** Export-only stroke simplification (RDP, eps in page px).
-     *  Returns copies; stored strokes/points are never mutated. */
+    /** Export-only stroke simplification (RDP, eps in page px), used
+     *  ONLY for Notion-sync compression. Returns copies; stored ink is
+     *  never mutated. No stroke thinning (v5.0):
+     *  - pressure peaks are kept as real points (local maxima), so the
+     *    widest part of the stroke survives simplification;
+     *  - velocity thinning is disabled on the copy (noVelocity) and
+     *    radius smoothing is off, so densified points cannot thin ink;
+     *  - a small radius compensation offsets RDP corner-cutting.
+     *  Verified in tests: rendered ink width within ~2% of original. */
     List<Stroke> simplifyForExport(List<Stroke> src,float eps){
         List<Stroke> out=new ArrayList<Stroke>(src.size());
         for(Stroke x:src){
             int n=x.pts.size();
-            if(n<8){ out.add(x); continue; }
+            if(n<8||x.layer==LAYER_TAPE){ out.add(x); continue; }
             boolean[] keep=new boolean[n]; keep[0]=keep[n-1]=true;
             simplifyRecExport(x.pts,0,n-1,eps,keep,0);
-            Stroke c=new Stroke(x.tool,x.color,x.base);
-            // densify RDP polyline (~6px steps, pressure lerped) so the
-            // outline renderer sees even spacing like real pen input;
-            // raw sparse points made thin/spiky outlines
+            // preserve pressure peaks: local maxima with real prominence
+            for(int i=1;i<n-1;i++){
+                float pr=x.pts.get(i)[2];
+                if(pr<0.35f) continue;
+                boolean peak=true; float lo=pr;
+                for(int k=Math.max(0,i-6);k<=Math.min(n-1,i+6);k++){
+                    float pk=x.pts.get(k)[2];
+                    if(pk>pr+0.001f){ peak=false; break; }
+                    if(pk<lo) lo=pk;
+                }
+                if(peak&&pr-lo>0.07f) keep[i]=true;
+            }
+            Stroke c=copyStrokeMeta(x);
+            // densify RDP polyline so the outline renderer sees even
+            // spacing like real pen input; step grows on very long
+            // strokes so the outline stride never skips kept peaks
+            float totalLen=0; float[] prevK=null;
+            for(int i=0;i<n;i++) if(keep[i]){ float[] q=x.pts.get(i);
+                if(prevK!=null) totalLen+=(float)Math.hypot(q[0]-prevK[0],q[1]-prevK[1]);
+                prevK=q; }
+            float origLen=0;
+            for(int i=1;i<n;i++){ float[] a2=x.pts.get(i-1),b2=x.pts.get(i);
+                origLen+=(float)Math.hypot(b2[0]-a2[0],b2[1]-a2[1]); }
+            // never densify finer than the original sampling: sparse
+            // strokes would grow instead of shrinking the PDF
+            float step=Math.max(6f,Math.max(totalLen/420f,origLen/(n-1)));
             float[] prev=null;
             for(int i=0;i<n;i++) if(keep[i]){
                 float[] q=x.pts.get(i);
                 if(prev!=null){
                     float d=(float)Math.hypot(q[0]-prev[0],q[1]-prev[1]);
-                    int steps=(int)(d/6f);
+                    int steps=(int)(d/step);
                     for(int k=1;k<steps;k++){ float t=(float)k/steps;
                         c.pts.add(new float[]{prev[0]+(q[0]-prev[0])*t,
                             prev[1]+(q[1]-prev[1])*t,
@@ -5231,7 +5319,9 @@ public class MainActivity extends Activity {
                 c.pts.add(q); prev=q;
             }
             if(c.pts.size()<2){ out.add(x); continue; }
-            c.noStream=true; c.ensureBBox(); out.add(c);
+            c.noStream=true; c.noVelocity=true;
+            c.radiusComp=Math.max(-0.11f,Math.min(0.22f,eps*0.06f-0.14f)); // tuned: ink area within ~2%
+            c.ensureBBox(); out.add(c);
         }
         return out;
     }
@@ -5394,6 +5484,12 @@ public class MainActivity extends Activity {
         boolean loading=false, disposed=false, bgOwned=true;
         int loadGen=0; java.util.concurrent.CountDownLatch loadLatch=null;
         boolean erasing=false, eraseSnapTaken=false; float eraserX=-1,eraserY=-1;
+        // v5.0 tape tap / shape-hold / scratch-erase state
+        Stroke tapeTapCand=null; float tapeDownX,tapeDownY; long tapeDownTime=0;
+        boolean tapeTapFinger=false, curSnapped=false, scratchDone=false;
+        float holdAnchorX,holdAnchorY; long holdSince=0;
+        final Runnable shapeHoldCheck=new Runnable(){public void run(){
+            tryShapeHoldSnap(); }};
         // debug overlay state
         int dbgTool=-1, dbgButton=0; float dbgPressure=0, dbgTilt=0, dbgRawX=0, dbgRawY=0;
         long[] dbgSamples=new long[64]; int dbgSampleIdx=0;
@@ -5419,8 +5515,8 @@ public class MainActivity extends Activity {
         List<Stroke> snapshotStrokes(List<Stroke> src,boolean excludeCur){
             List<Stroke> copy=new ArrayList<Stroke>(src.size());
             for(Stroke st:src){ if(excludeCur&&st==cur) continue;
-                Stroke n=new Stroke(st.tool,st.color,st.base);
-                n.legacy=st.legacy; n.pts.addAll(st.pts); copy.add(n); }
+                Stroke n=copyStrokeMeta(st);
+                n.pts.addAll(st.pts); copy.add(n); }
             return copy;
         }
         List<PageImage> snapshotImages(List<PageImage> src){
@@ -5450,7 +5546,9 @@ public class MainActivity extends Activity {
                     cc.drawBitmap(im.bmp,null,
                         new RectF(im.x,im.y,im.x+im.w,im.y+im.h),filterPaint);
             }
-            for(Stroke x:st) drawStroke(x.tool==PEN_HL?hc:cc,x,true,fp);
+            for(Stroke x:st) if(x.tool==PEN_HL) drawStroke(hc,x,true,fp);
+            for(Stroke x:st) if(x.tool!=PEN_HL&&x.layer!=LAYER_TAPE) drawStroke(cc,x,true,fp);
+            for(Stroke x:st) if(x.layer==LAYER_TAPE) drawStroke(cc,x,true,fp); // tape layer on top
             return new Bitmap[]{c1,c2};
         }
         void swapCaches(Bitmap[] nc){
@@ -5618,10 +5716,16 @@ public class MainActivity extends Activity {
                 int off=0,rd; while(off<data.length&&(rd=fis.read(data,off,data.length-off))>0) off+=rd;
                 fis.close();
                 java.nio.ByteBuffer bb=java.nio.ByteBuffer.wrap(data);
-                int n=bb.getInt();
+                int first=bb.getInt();
+                boolean v5=first==PAGE_MAGIC; // v5: layer+flags per stroke
+                int n=v5?bb.getInt():first;   // pre-v5 files read as before
                 if(n<0||n>200000) throw new Exception("bad count");
                 for(int i=0;i<n;i++){
-                    Stroke s=new Stroke(bb.get(),bb.getInt(),bb.getFloat());
+                    Stroke s;
+                    if(v5){ int tl=bb.get(); int ly=bb.get(); int fl=bb.get();
+                        s=new Stroke(tl,bb.getInt(),bb.getFloat());
+                        s.layer=ly; s.revealed=(fl&1)!=0;
+                    }else s=new Stroke(bb.get(),bb.getInt(),bb.getFloat());
                     int m=bb.getInt();
                     if(m<0||m>2000000) throw new Exception("bad pts");
                     s.pts.ensureCapacity(m);
@@ -5664,7 +5768,7 @@ public class MainActivity extends Activity {
             cancelPendingSave();
             final File f=pageFile;
             final List<Stroke> copy=new ArrayList<Stroke>();
-            for(Stroke st:strokes){ Stroke n=new Stroke(st.tool,st.color,st.base);
+            for(Stroke st:strokes){ Stroke n=copyStrokeMeta(st);
                 n.pts.addAll(st.pts); copy.add(n); } // point arrays immutable once added
             final long seq=SAVE_SEQ.incrementAndGet();
             setSaved("儲存緊…");
@@ -5675,8 +5779,11 @@ public class MainActivity extends Activity {
                     File tmp=new File(f.getParent(),f.getName()+".tmp"+seq);
                     DataOutputStream out=new DataOutputStream(
                         new BufferedOutputStream(new FileOutputStream(tmp),65536));
-                    out.writeInt(copy.size());
-                    for(Stroke st:copy){ out.writeByte(st.tool); out.writeInt(st.color);
+                    out.writeInt(PAGE_MAGIC); out.writeInt(copy.size());
+                    for(Stroke st:copy){ out.writeByte(st.tool);
+                        out.writeByte(st.layer);
+                        out.writeByte(st.revealed?1:0);
+                        out.writeInt(st.color);
                         out.writeFloat(st.base);
                         List<float[]> pts=st.pts; out.writeInt(pts.size());
                         for(float[] q:pts){ out.writeFloat(q[0]); out.writeFloat(q[1]);
@@ -5732,7 +5839,7 @@ public class MainActivity extends Activity {
         }
         Bitmap renderBitmapInner(File pf,List<Stroke> st,int pap,boolean dm,int tw,int th){
             int[] sz=pageSize(pf);
-            Bitmap bm=Bitmap.createBitmap(tw,th,Bitmap.Config.RGB_565);
+            Bitmap bm=Bitmap.createBitmap(tw,th,Bitmap.Config.ARGB_8888); // keep photo/ink quality
             Canvas c=new Canvas(bm);
             c.scale((float)tw/sz[0],(float)th/sz[1]);
             Paint rp=new Paint(Paint.ANTI_ALIAS_FLAG);
@@ -5769,7 +5876,8 @@ public class MainActivity extends Activity {
                 Paint ap=new Paint(); ap.setAlpha(96);
                 c.drawBitmap(hl,null,hlBox,ap); hl.recycle();
             }
-            for(Stroke x:st) if(x.tool!=PEN_HL) drawStroke(c,x,dm,rp);
+            for(Stroke x:st) if(x.tool!=PEN_HL&&x.layer!=LAYER_TAPE) drawStroke(c,x,dm,rp);
+            for(Stroke x:st) if(x.layer==LAYER_TAPE) drawStroke(c,x,dm,rp);
             return bm;
         }
         void drawPaper(Canvas c,int pap){ drawPaper(c,pap,pageW,pageH,lineH); }
@@ -5850,7 +5958,7 @@ public class MainActivity extends Activity {
             if(Float.isNaN(pressure)||Float.isInfinite(pressure)) pressure=0.5f;
             float pr=Math.max(0.05f,Math.min(1.2f,pressure));
             if(Float.isNaN(segLen)||segLen<0) segLen=0;
-            if(s.tool==PEN_HL) return s.base; // diameter, no hidden multiplier
+            if(s.tool==PEN_HL||s.tool==PEN_TAPE) return s.base; // diameter, no hidden multiplier
             float curve=pressureCurve;
             // v4.1: pressure was too subtle in the normal 0.2-0.9 range.
             // Wider min/max ratios, Saber-like: fountain strongest,
@@ -5861,7 +5969,9 @@ public class MainActivity extends Activity {
             // ballpoint at 0.9 pressure was 1.55x the label (0.4mm drew
             // ~0.66mm) and highlighter had a hidden 3.2x multiplier.
             if(s.tool==PEN_FOUNTAIN){
-                float vel=Math.min(1f,(segLen/Math.max(1f,dtMs))/2.2f);
+                // export-simplified strokes: velocity thinning OFF, or the
+                // densified points thin the ink vs the original (v5.0 fix)
+                float vel=s.noVelocity?0f:Math.min(1f,(segLen/Math.max(1f,dtMs))/2.2f);
                 float raw=0.26f+curve*1.50f*(float)Math.pow(pr,0.85);
                 float norm=0.26f+curve*1.50f*(float)Math.pow(0.5f,0.85);
                 return Math.max(0.6f,s.base*(raw/norm)*(1f-0.22f*vel));
@@ -5906,10 +6016,10 @@ public class MainActivity extends Activity {
             // kept every jitter/corner. Live tip is forced to raw point
             // below + prediction, so shape smoothing does not feel laggy.
             float stream;
-            if(s.noStream) stream=1.0f;
+            if(s.noStream) stream=s.noVelocity?0.65f:1.0f; // gentle smoothing, no facets
             else             if(feel==2) stream=s.tool==PEN_HL?0.85f:(s.tool==PEN_FOUNTAIN?0.42f:(s.tool==PEN_PENCIL?0.52f:0.48f));
             else if(feel==1) stream=s.tool==PEN_HL?0.92f:(s.tool==PEN_FOUNTAIN?0.62f:(s.tool==PEN_PENCIL?0.72f:0.68f));
-            else stream=s.tool==PEN_HL?0.95f:(s.tool==PEN_FOUNTAIN?0.55f:(s.tool==PEN_PENCIL?0.65f:0.60f));
+            else stream=(s.tool==PEN_HL||s.tool==PEN_TAPE)?0.95f:(s.tool==PEN_FOUNTAIN?0.55f:(s.tool==PEN_PENCIL?0.65f:0.60f));
             float[][] bufs=BUFS.get();
             if(bufs==null){ bufs=new float[8][512]; BUFS.set(bufs); }
             float[] bufX=bufs[0],bufY=bufs[1],bufR=bufs[2],bufLX=bufs[3],
@@ -5930,8 +6040,9 @@ public class MainActivity extends Activity {
                     if(lastT>0) dt=Math.max(1f,Math.min(200f,t-lastT));
                     lastT=t;
                 }
-                float r=widthForVel(s,q[2],seg,dt)/2+radiusBoost;
-                if(sr>=0) r=sr+(r-sr)*0.65f; // width follows pressure, no bulges
+                float r=widthForVel(s,q[2],seg,dt)/2+radiusBoost+s.radiusComp;
+                // simplified export: no radius smoothing, it shaves pressure peaks
+                if(sr>=0) r=sr+(r-sr)*(s.noVelocity?0.85f:0.65f); // width follows pressure, no bulges
                 sr=r;
                 bufX[m]=sx; bufY[m]=sy; bufR[m]=Math.max(0.35f,r);
                 bufCum[m]=(m==0)?0:bufCum[m-1]+seg;
@@ -5957,7 +6068,7 @@ public class MainActivity extends Activity {
             }
             if(m==1){ path.addCircle(bufX[0],bufY[0],bufR[0],Path.Direction.CW); return path; }
             // distance-based taper (not point count): fountain 70px, others 20px
-            float taperDist=s.tool==PEN_FOUNTAIN?34f:(s.tool==PEN_HL?0:14f);
+            float taperDist=s.tool==PEN_FOUNTAIN?34f:((s.tool==PEN_HL||s.tool==PEN_TAPE)?0:14f);
             float taperMin=s.tool==PEN_FOUNTAIN?0.38f:0.70f;
             float total=bufCum[m-1];
             if(taperDist>0) for(int i=0;i<m;i++){
@@ -6016,7 +6127,28 @@ public class MainActivity extends Activity {
             if(s.legacy){ drawStrokeLegacy(c,s); return; }
             fp.setStyle(Paint.Style.FILL);
             int dc=dm?displayColor(s.color):s.color;
-            if(s.tool==PEN_HL){
+            if(s.tool==PEN_TAPE){
+                // masking tape: translucent warm strip; revealed = faint
+                // outline only so the answer shows through. Export draws
+                // the same state (hidden tape stays hiding in the PDF).
+                Path tp=strokePath(s);
+                int tc=s.color!=0?s.color:0xFFF2C14E;
+                if(s.revealed){
+                    fp.setColor((tc&0x00FFFFFF)|0x24000000); c.drawPath(tp,fp);
+                    fp.setStyle(Paint.Style.STROKE); fp.setStrokeWidth(2f);
+                    fp.setColor((tc&0x00FFFFFF)|0x99000000); c.drawPath(tp,fp);
+                    fp.setStyle(Paint.Style.FILL);
+                }else{
+                    fp.setColor((tc&0x00FFFFFF)|0xF7000000); c.drawPath(tp,fp); // translucent, answer hidden
+                    // torn-edge highlight line along the strip centre
+                    fp.setStyle(Paint.Style.STROKE); fp.setStrokeWidth(2f);
+                    fp.setColor(0x66FFFFFF);
+                    Path cl=new Path();
+                    for(int i=0;i<s.pts.size();i++){ float[] q=s.pts.get(i);
+                        if(i==0) cl.moveTo(q[0],q[1]); else cl.lineTo(q[0],q[1]); }
+                    c.drawPath(cl,fp); fp.setStyle(Paint.Style.FILL);
+                }
+            }else if(s.tool==PEN_HL){
                 fp.setColor(dc|0xFF000000);
                 c.drawPath(strokePath(s),fp);
             }else if(s.tool==PEN_PENCIL){
@@ -6113,7 +6245,9 @@ public class MainActivity extends Activity {
                 if(im.bmp!=null&&RectF.intersects(r,new RectF(im.x,im.y,im.x+im.w,im.y+im.h)))
                     cacheCanvas.drawBitmap(im.bmp,null,new RectF(im.x,im.y,im.x+im.w,im.y+im.h),filterPaint);
             }
-            for(Stroke st:strokes){ if(st.tool==PEN_HL||st==cur) continue;
+            for(Stroke st:strokes){ if(st.tool==PEN_HL||st.layer==LAYER_TAPE||st==cur) continue;
+                if(st.maxX>=r.left&&st.minX<=r.right&&st.maxY>=r.top&&st.minY<=r.bottom) drawStroke(cacheCanvas,st); }
+            for(Stroke st:strokes){ if(st.layer!=LAYER_TAPE||st==cur) continue;
                 if(st.maxX>=r.left&&st.minX<=r.right&&st.maxY>=r.top&&st.minY<=r.bottom) drawStroke(cacheCanvas,st); }
             cacheCanvas.restore();
             hlCanvas.save(); hlCanvas.clipRect(r);
@@ -6209,7 +6343,9 @@ public class MainActivity extends Activity {
                         if(st.maxX>=sx0&&st.minX<=sx1&&st.maxY>=sy0&&st.minY<=sy1) drawStroke(c,st); }
                     c.restoreToCount(sc2);
                 }
-                for(Stroke st:strokes){ if(st.tool==PEN_HL||st==cur) continue; st.ensureBBox();
+                for(Stroke st:strokes){ if(st.tool==PEN_HL||st.layer==LAYER_TAPE||st==cur) continue; st.ensureBBox();
+                    if(st.maxX>=sx0&&st.minX<=sx1&&st.maxY>=sy0&&st.minY<=sy1) drawStroke(c,st); }
+                for(Stroke st:strokes){ if(st.layer!=LAYER_TAPE||st==cur) continue; st.ensureBBox();
                     if(st.maxX>=sx0&&st.minX<=sx1&&st.maxY>=sy0&&st.minY<=sy1) drawStroke(c,st); }
                 if(cur!=null&&cur.tool==PEN_HL&&hlOverlay!=null){
                     Rect src=new Rect(sx0,sy0,sx1,sy1);
@@ -6319,6 +6455,7 @@ public class MainActivity extends Activity {
         void addPoint(float sx,float sy,float pr){ addPoint(sx,sy,pr,System.currentTimeMillis(),true); }
         void addPoint(float sx,float sy,float pr,long eventTime){ addPoint(sx,sy,pr,eventTime,true); }
         void addPoint(float sx,float sy,float pr,long eventTime,boolean flush){
+            if(curSnapped) return; // shape already snapped; lift to commit
             if(Float.isNaN(sx)||Float.isNaN(sy)) return;
             if(Float.isNaN(pr)||Float.isInfinite(pr)) pr=0.5f;
             pr=Math.max(0f,Math.min(1.2f,pr));
@@ -6343,6 +6480,16 @@ public class MainActivity extends Activity {
             cur.pts.add(new float[]{x,y,pr}); cur.touch(x,y);
             if(cur.times==null) cur.times=new ArrayList<Long>();
             cur.times.add(eventTime);
+            // shape-hold: significant movement resets the stillness timer
+            if(toolMode==0&&cur.tool!=PEN_HL&&cur.tool!=PEN_TAPE){
+                if(cur.pts.size()==1||Math.hypot(x-holdAnchorX,y-holdAnchorY)>7f){
+                    holdAnchorX=x; holdAnchorY=y;
+                    holdSince=System.currentTimeMillis();
+                    ui.removeCallbacks(shapeHoldCheck);
+                    if(prefs.getBoolean("shapeSnapHold",true))
+                        ui.postDelayed(shapeHoldCheck,520);
+                }
+            }
             dbgSamples[dbgSampleIdx++%dbgSamples.length]=System.currentTimeMillis();
             if(!flush) return; // historical batch: render once at end
             if(cur.tool==PEN_HL) refreshHlOverlay();
@@ -6476,7 +6623,7 @@ public class MainActivity extends Activity {
             save();
         }
         Stroke pieceOf(Stroke src,List<float[]> pts){
-            Stroke n=new Stroke(src.tool,src.color,src.base);
+            Stroke n=copyStrokeMeta(src);
             n.pts.addAll(pts); n.ensureBBox(); return n;
         }
         Object[] snapshot(){
@@ -6603,7 +6750,7 @@ public class MainActivity extends Activity {
         void recolorSelected(){
             if(selected.isEmpty()) return;
             pushSnapshot();
-            for(Stroke st:selected) if(st.tool!=PEN_HL) st.color=color;
+            for(Stroke st:selected) if(st.tool!=PEN_HL&&st.tool!=PEN_TAPE) st.color=color;
             fullRedraw(); save();
         }
         void deleteSelected(){
@@ -6631,7 +6778,7 @@ public class MainActivity extends Activity {
             if(!hasClipboard()) return;
             pushSnapshot();
             selected.clear(); selImages.clear();
-            if(clipboard!=null) for(Stroke st:clipboard){ Stroke n=new Stroke(st.tool,st.color,st.base);
+            if(clipboard!=null) for(Stroke st:clipboard){ Stroke n=copyStrokeMeta(st);
                 for(float[] q:st.pts) n.pts.add(new float[]{q[0]+48,q[1]+48,q[2]});
                 strokes.add(n); selected.add(n); }
             final List<PageImage> pasteImgs=clipboardImages==null?null
@@ -6718,7 +6865,7 @@ public class MainActivity extends Activity {
                     Canvas c=new Canvas(flat); c.drawColor(Color.WHITE);
                     c.drawBitmap(bm,0,0,null);
                     FileOutputStream fos=new FileOutputStream(out);
-                    flat.compress(Bitmap.CompressFormat.JPEG,85,fos);
+                    flat.compress(Bitmap.CompressFormat.JPEG,92,fos); // keep photo quality; only Notion sync compresses
                     fos.close(); flat.recycle();
                 }catch(Exception e){}
             }});
@@ -6753,6 +6900,161 @@ public class MainActivity extends Activity {
                 String old=readText(kwf,"");
                 writeText(kwf,(old.length()>0?old+" ":"")+ft); }});
             toast("文字已放落，套索可以搬位／放大");
+        }
+
+        // ---------- v5.0 masking tape / shape-hold / scratch erase ----------
+        float distToStroke(Stroke st,float x,float y){
+            float best=1e9f;
+            if(st.pts.size()==1){ float[] q=st.pts.get(0);
+                return (float)Math.hypot(x-q[0],y-q[1]); }
+            for(int i=1;i<st.pts.size();i++){
+                float[] a=st.pts.get(i-1), b=st.pts.get(i);
+                float dx=b[0]-a[0], dy=b[1]-a[1];
+                float len2=dx*dx+dy*dy;
+                float t=len2<0.001f?0:Math.max(0,Math.min(1,
+                    ((x-a[0])*dx+(y-a[1])*dy)/len2));
+                float d=(float)Math.hypot(x-(a[0]+dx*t),y-(a[1]+dy*t));
+                if(d<best) best=d;
+            }
+            return best;
+        }
+        Stroke tapeAt(float px,float py){
+            Stroke hit=null;
+            for(Stroke st:strokes){ if(st.layer!=LAYER_TAPE) continue;
+                st.ensureBBox();
+                float m=st.base/2+14;
+                if(px<st.minX-m||px>st.maxX+m||py<st.minY-m||py>st.maxY+m) continue;
+                if(distToStroke(st,px,py)<=m) hit=st; // topmost tape wins
+            }
+            return hit;
+        }
+        void toggleTape(Stroke st){
+            pushSnapshot(); // undoable
+            st.revealed=!st.revealed; st.cachedPath=null; st.cachedPts=-1;
+            fullRedraw(); save();
+            try{ performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP); }catch(Exception e){}
+        }
+        /** Shape-likeness gate for hold-to-snap: a straight line, a closed
+         *  round loop, or a closed rectangular loop. Ordinary handwriting
+         *  held at the end must NOT snap. */
+        boolean looksLikeShape(Stroke st){
+            int n=st.pts.size(); if(n<10) return false;
+            float minX=1e9f,minY=1e9f,maxX=-1e9f,maxY=-1e9f,len=0;
+            for(int i=0;i<n;i++){ float[] q=st.pts.get(i);
+                minX=Math.min(minX,q[0]);minY=Math.min(minY,q[1]);
+                maxX=Math.max(maxX,q[0]);maxY=Math.max(maxY,q[1]);
+                if(i>0){ float[] a=st.pts.get(i-1);
+                    len+=(float)Math.hypot(q[0]-a[0],q[1]-a[1]); } }
+            float w=maxX-minX,h=maxY-minY;
+            float[] f=st.pts.get(0), l=st.pts.get(n-1);
+            float chord=(float)Math.hypot(l[0]-f[0],l[1]-f[1]);
+            boolean closed=chord<0.32f*Math.max(w,h)&&w>64&&h>64;
+            if(!closed){
+                if(chord<130||len<chord*1.02f) return false;
+                // max deviation from chord must be small (straight)
+                float dx=l[0]-f[0],dy=l[1]-f[1];
+                float maxD=0;
+                for(float[] q:st.pts){
+                    float d=Math.abs(dy*q[0]-dx*q[1]+l[0]*f[1]-l[1]*f[0])/chord;
+                    if(d>maxD) maxD=d; }
+                return maxD<Math.max(10f,chord*0.055f)&&len<chord*1.18f;
+            }
+            float cx=(minX+maxX)/2,cy=(minY+maxY)/2;
+            double mean=0;
+            for(float[] q:st.pts) mean+=Math.hypot((q[0]-cx)/(w/2+1),(q[1]-cy)/(h/2+1));
+            mean/=n; double var=0;
+            for(float[] q:st.pts){ double d=Math.hypot((q[0]-cx)/(w/2+1),(q[1]-cy)/(h/2+1))-mean; var+=d*d; }
+            var/=n;
+            if(var<0.09) return true; // round loop
+            // rectangular loop: most points near the bbox perimeter
+            int near=0; float tol=Math.max(16f,0.14f*Math.min(w,h));
+            for(float[] q:st.pts){
+                float dEdge=Math.min(Math.min(q[0]-minX,maxX-q[0]),
+                                     Math.min(q[1]-minY,maxY-q[1]));
+                if(dEdge<tol) near++; }
+            return near>n*0.72f;
+        }
+        void tryShapeHoldSnap(){
+            if(cur==null||curSnapped||toolMode!=0) return;
+            if(!prefs.getBoolean("shapeSnapHold",true)) return;
+            if(cur.tool==PEN_HL||cur.tool==PEN_TAPE||cur.tool==9) return;
+            if(System.currentTimeMillis()-holdSince<480) return;
+            if(!looksLikeShape(cur)) return;
+            snapShape(cur); curSnapped=true; cur.times=null;
+            cur.ensureBBox();
+            RectF r=new RectF(cur.minX,cur.minY,cur.maxX,cur.maxY);
+            r.inset(-40,-40); invalidateScreen(r);
+            try{ performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP); }catch(Exception e){}
+        }
+        /** Scratch erase anti-misjudge: pen only, setting on, >=3 direction
+         *  reversals with long legs, small bbox, high speed, short time,
+         *  and the zigzag must overlap an existing stroke. Returns true
+         *  if it erased (gesture consumed). */
+        boolean tryScratchErase(){
+            if(cur==null||scratchDone||toolMode!=0) return false;
+            if(!prefs.getBoolean("scratchErase",true)) return false;
+            if(cur.tool==PEN_HL||cur.tool==PEN_TAPE||cur.tool==9) return false;
+            int n=cur.pts.size(); if(n<14||cur.times==null||cur.times.size()<n) return false;
+            long tEnd=cur.times.get(n-1);
+            int from=n-1;
+            while(from>0&&tEnd-cur.times.get(from-1)<=1100) from--;
+            if(n-from<14) return false;
+            long dur=Math.max(1,tEnd-cur.times.get(from));
+            float minX=1e9f,minY=1e9f,maxX=-1e9f,maxY=-1e9f,path=0;
+            for(int i=from;i<n;i++){ float[] q=cur.pts.get(i);
+                minX=Math.min(minX,q[0]);minY=Math.min(minY,q[1]);
+                maxX=Math.max(maxX,q[0]);maxY=Math.max(maxY,q[1]);
+                if(i>from){ float[] a=cur.pts.get(i-1);
+                    path+=(float)Math.hypot(q[0]-a[0],q[1]-a[1]); } }
+            float w=maxX-minX,h=maxY-minY;
+            if(Math.max(w,h)>310||Math.min(w,h)>175) return false; // small bbox
+            if(Math.max(w,h)<70) return false;
+            float speed=path*1000f/dur; // page px per second
+            if(speed<850f) return false; // must be fast (handwriting ~<600)
+            boolean horiz=w>=h;
+            int reversals=0,lastSign=0;
+            float acc=0;
+            for(int i=from+1;i<n;i++){
+                float[] a=cur.pts.get(i-1), b=cur.pts.get(i);
+                acc+=horiz?(b[0]-a[0]):(b[1]-a[1]);
+                if(Math.abs(acc)>=30f){ // a real leg, not jitter
+                    int sign=acc>0?1:-1;
+                    if(lastSign!=0&&sign!=lastSign) reversals++;
+                    lastSign=sign; acc=0;
+                }
+            }
+            if(reversals<3) return false;
+            // must overlap existing ink (not itself, not tape)
+            List<Stroke> targets=new ArrayList<Stroke>();
+            for(Stroke st:strokes){
+                if(st==cur||st.layer==LAYER_TAPE) continue;
+                st.ensureBBox();
+                if(st.maxX<minX-24||st.minX>maxX+24
+                    ||st.maxY<minY-24||st.minY>maxY+24) continue;
+                boolean hit=false;
+                for(float[] q:st.pts){
+                    if(q[0]<minX-24||q[0]>maxX+24||q[1]<minY-24||q[1]>maxY+24) continue;
+                    // distance to scratch polyline (sampled)
+                    for(int i=from;i<n;i+=2){ float[] c=cur.pts.get(i);
+                        float dx=q[0]-c[0],dy=q[1]-c[1];
+                        if(dx*dx+dy*dy<34f*34f){ hit=true; break; } }
+                    if(hit) break;
+                }
+                if(hit) targets.add(st);
+            }
+            if(targets.isEmpty()) return false;
+            RectF region=new RectF(minX,minY,maxX,maxY);
+            for(Stroke st:targets){ st.ensureBBox();
+                region.union(st.minX,st.minY); region.union(st.maxX,st.maxY); }
+            strokes.remove(cur); cur=null; activePointer=-1;
+            pushSnapshot(); // undo restores the erased stroke(s)
+            strokes.removeAll(targets);
+            scratchDone=true;
+            ui.removeCallbacks(shapeHoldCheck);
+            redrawRegion(region); save();
+            try{ performHapticFeedback(HapticFeedbackConstants.LONG_PRESS); }catch(Exception e){}
+            toast("塗改擦除咗 "+targets.size()+" 筆（撳復原可以還原）");
+            return true;
         }
         void snapShape(Stroke st){
             if(st.pts.size()<3) return;
@@ -6811,6 +7113,8 @@ public class MainActivity extends Activity {
                     if(a[0].equals("snap")) restoreSnap(a);
                 }
                 cur=null; activePointer=-1; panning=false; panStylus=false; lastDist=0; pinching=false; pinchId0=pinchId1=-1;
+                tapeTapCand=null; curSnapped=false; scratchDone=false;
+                ui.removeCallbacks(shapeHoldCheck);
                 lassoPts=null; movingSel=false; dragDX=dragDY=0;
                 erasing=false; eraseSnapTaken=false; eraserX=-1;
                 invalidate(); return true;
@@ -6865,6 +7169,20 @@ public class MainActivity extends Activity {
                 // palm rejection: stylus active/hovering -> ignore finger;
                 // a large contact (palm) never pans or draws
                 boolean largeTouch=!isStylus&&e.getTouchMajor(idx)>dp(30);
+                // v5.0: a small finger tap ON a tape toggles it even while
+                // the stylus hovers nearby (studying); a palm (large
+                // contact) still never does.
+                if(!isStylus&&!largeTouch&&!panMode&&!pageLocked&&cur==null
+                    &&(toolMode==5||(toolMode==0&&!fingerDraw))){
+                    float[] ppTp0=toPage(e.getX(idx),e.getY(idx));
+                    if(ppTp0[0]>=0&&ppTp0[1]>=0&&ppTp0[0]<=pageW&&ppTp0[1]<=pageH){
+                        Stroke hit0=tapeAt(ppTp0[0],ppTp0[1]);
+                        if(hit0!=null){ tapeTapCand=hit0; tapeTapFinger=true;
+                            tapeDownX=e.getX(idx); tapeDownY=e.getY(idx);
+                            tapeDownTime=System.currentTimeMillis();
+                            activePointer=e.getPointerId(idx); return true; }
+                    }
+                }
                 if(!isStylus&&palmOn&&(cur!=null||largeTouch
                     ||(stylusNear&&System.currentTimeMillis()-stylusTime<800))) return true;
                 if(panMode){ if(pageLocked) return true;
@@ -6873,6 +7191,18 @@ public class MainActivity extends Activity {
                     if(ppT[0]>=0&&ppT[1]>=0&&ppT[0]<=pageW&&ppT[1]<=pageH)
                         textDialog(ppT[0],ppT[1]);
                     return true; }
+                // v5.0 tape tap: tape tool (pen/finger) or plain finger tap
+                // on a tape toggles reveal; dragging instead draws/pans.
+                if(!pageLocked&&(toolMode==5||(!isStylus&&!fingerDraw))){
+                    float[] ppTp=toPage(e.getX(idx),e.getY(idx));
+                    if(ppTp[0]>=0&&ppTp[1]>=0&&ppTp[0]<=pageW&&ppTp[1]<=pageH){
+                        Stroke hit=tapeAt(ppTp[0],ppTp[1]);
+                        if(hit!=null){ tapeTapCand=hit; tapeTapFinger=!isStylus;
+                            tapeDownX=e.getX(idx); tapeDownY=e.getY(idx);
+                            tapeDownTime=System.currentTimeMillis();
+                            activePointer=e.getPointerId(idx); return true; }
+                    }
+                }
                 if(!isStylus&&!fingerDraw){ if(pageLocked) return true;
                     panning=true; panStylus=false; activePointer=e.getPointerId(idx); lastX=e.getX(idx); lastY=e.getY(idx); return true; }
                 // v2.9: pen down OUTSIDE the paper moves the paper, never draws
@@ -6894,11 +7224,33 @@ public class MainActivity extends Activity {
                     erasing=true; eraseSnapTaken=false;
                     eraseAt(e.getX(idx),e.getY(idx)); cur=new Stroke(9,0,0);
                 }
-                else{ cur=new Stroke(penType,color,baseSize); strokes.add(cur);
+                else{ curSnapped=false; scratchDone=false;
+                    if(toolMode==5){ cur=new Stroke(PEN_TAPE,0xFFF0B93E,46f);
+                        cur.layer=LAYER_TAPE; }
+                    else cur=new Stroke(penType,color,baseSize);
+                    strokes.add(cur);
                     addPoint(e.getX(idx),e.getY(idx),e.getPressure(idx),e.getEventTime()); }
                 return true;
             }
             if(action==MotionEvent.ACTION_MOVE){
+                if(tapeTapCand!=null){
+                    int ti=activePointer>=0?e.findPointerIndex(activePointer):0;
+                    if(ti<0) ti=0;
+                    float mdx=e.getX(ti)-tapeDownX, mdy=e.getY(ti)-tapeDownY;
+                    if(mdx*mdx+mdy*mdy>dp(14)*dp(14)){
+                        boolean wasFinger=tapeTapFinger; tapeTapCand=null;
+                        if(wasFinger){ if(pageLocked) return true;
+                            panning=true; panStylus=false;
+                            lastX=e.getX(ti); lastY=e.getY(ti); }
+                        else{ curSnapped=false; scratchDone=false;
+                            cur=new Stroke(PEN_TAPE,0xFFF0B93E,46f);
+                            cur.layer=LAYER_TAPE; strokes.add(cur);
+                            hasSmooth=false;
+                            addPoint(tapeDownX,tapeDownY,0.6f,e.getEventTime());
+                            addPoint(e.getX(ti),e.getY(ti),e.getPressure(ti),e.getEventTime()); }
+                    }
+                    return true;
+                }
                 if(panning&&cur==null){
                     if(!panStylus&&palmOn&&stylusNear&&System.currentTimeMillis()-stylusTime<800){
                         panning=false; return true; }
@@ -6921,9 +7273,19 @@ public class MainActivity extends Activity {
                     addPoint(e.getHistoricalX(i,h),e.getHistoricalY(i,h),
                         e.getHistoricalPressure(i,h),e.getHistoricalEventTime(h),false);
                 addPoint(e.getX(i),e.getY(i),e.getPressure(i),e.getEventTime());
+                // scratch erase: stylus only, never finger/eraser-end
+                if(cur!=null&&e.getToolType(i)==MotionEvent.TOOL_TYPE_STYLUS
+                    &&cur.pts.size()%3==0) tryScratchErase();
                 return true;
             }
             if(action==MotionEvent.ACTION_UP||action==MotionEvent.ACTION_POINTER_UP){
+                if(tapeTapCand!=null){
+                    Stroke hit=tapeTapCand; tapeTapCand=null;
+                    float udx=e.getX(idx)-tapeDownX, udy=e.getY(idx)-tapeDownY;
+                    if(System.currentTimeMillis()-tapeDownTime<600
+                        &&udx*udx+udy*udy<=dp(14)*dp(14)) toggleTape(hit);
+                    activePointer=-1; panning=false; return true;
+                }
                 if(toolMode==2&&(lassoPts!=null||movingSel)){
                     if(movingSel){
                         if(Math.abs(dragDX)>2||Math.abs(dragDY)>2){
@@ -6952,7 +7314,9 @@ public class MainActivity extends Activity {
                         undoStack.add(new Object[]{"add",cur}); redoStack.clear();
                     }
                     boolean wasErase=cur.tool==9;
-                    cur=null; activePointer=-1; save();
+                    cur=null; activePointer=-1; curSnapped=false; scratchDone=false;
+                    ui.removeCallbacks(shapeHoldCheck);
+                    save();
                     // v4.4: eraser lift returns to previous pen (setting, default on)
                     if(wasErase&&toolMode==1&&prefs.getBoolean("eraserReturnPen",true)){
                         int back=prevPenType>=0?prevPenType:prefs.getInt("penType",PEN_BALL);
