@@ -59,7 +59,7 @@ Finish a note, tap upload, done. YogaNotes files the PDF into **your own** Notio
 ~180 KB pure Java, zero dependencies, Android 6.0+. Dense pages, background saving, vector ink at device resolution — no lag, no heat, no bloat on weak tablets.
 
 ### 📄 Real paper, real exams
-True A4 by default (plus A5, Letter, custom mm), nine paper templates, PDF/PNG exam import with **smart dark mode** that keeps diagrams readable, and export at exact page size.
+True A4 by default (plus A5, Letter, custom mm), fourteen paper templates, PDF/PNG exam import with **smart dark mode** that keeps diagrams readable, and export at exact page size.
 
 ### ✒️ Pen feel that respects your pen
 Per-pen pressure curves and mm-accurate widths, zoom that remembers where you left each page, and an eraser that can return to your pen automatically. Notes are auto-saved and backed up before every upgrade.
@@ -72,7 +72,7 @@ Per-pen pressure curves and mm-accurate widths, zoom that remembers where you le
 | 🎚️ **Pressure** | EMR pressure curve per pen, adjustable response, built-in pen-pressure test in Settings |
 | 🧽 **Eraser** | Whole-stroke and partial; optional "return to pen after erasing" |
 | 🪢 **Lasso & tools** | Move / recolour / copy / scale / delete, shapes, images, text boxes |
-| 📄 **Real paper sizes** | A4 by default (A4 landscape, A5, Letter, custom mm); nine templates — ruled, grid, dotted, college, staff, tab, Cornell… |
+| 📄 **Real paper sizes** | A4 by default (A4 landscape, A5, Letter, custom mm); fourteen templates — ruled, grid, dotted, college, staff, tab, Cornell… |
 | 🔍 **Zoom that remembers** | Pinch zoom anchored to your fingers; each notebook page reopens at the size and position you left it |
 | 📥 **Exam papers** | Import PDF/PNG, write on top, smart dark mode keeps diagrams readable |
 | 📤 **Export** | PDF/PNG at true page size (A4 = 595×842 pt) |
